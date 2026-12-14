@@ -1,5 +1,7 @@
 # 007X · Cross-chain recovery simulator
 
+[<img src="https://github.com/qubi-protocol.png?size=48" alt="" width="22" height="22" align="absmiddle"> **qubi-protocol**](https://github.com/qubi-protocol) · [Protocol & SDK](https://github.com/qubi-protocol/007x) · [Express API](https://github.com/qubi-protocol/007x-backend) · **Simulator**
+
 [![Verify 007x-frontend](https://github.com/qubi-protocol/007x-frontend/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/qubi-protocol/007x-frontend/actions/workflows/verify.yml)
 
 **[Start a mission](https://007x-frontend.vercel.app/) · [Try the qubi audit](https://007x-frontend.vercel.app/#qubi) · [Explore the API](https://007x-backend.vercel.app/)**
