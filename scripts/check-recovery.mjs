@@ -102,7 +102,10 @@ async function checkWalkthrough(page, apiRelease) {
   const apiUrl = backend + '/v1/inspect'
   await page.goto(frontend + '/')
   await expect(page.getByRole('link', { name: 'Explore the 0x role' })).toHaveAttribute('href', '/drew#role')
-  await expect(page.getByRole('region', { name: 'Engineering evidence' }).getByRole('rowheader')).toHaveCount(4)
+  const evidence = page.getByRole('region', { name: 'Engineering evidence' })
+  await expect(evidence.getByRole('rowheader')).toHaveCount(5)
+  const qubi = evidence.getByRole('row', { name: /Developer SDKs & security/ })
+  await expect(qubi.getByRole('link', { name: 'SDK on npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/@qubi-protocol/sdk')
   const demo = page.getByRole('link', { name: 'Try the two-click demo' })
   await expect(demo).toBeInViewport()
   await demo.click()

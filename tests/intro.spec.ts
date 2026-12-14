@@ -21,10 +21,15 @@ test('the first visit and reload go straight to the demo and evidence, without a
   await expect(page.getByRole('heading', { name: 'Drew Raines · 007X', level: 1 })).toBeVisible()
   await expect(page.locator('main strong').first()).toHaveText('Should I send it again?')
   await expect(demo).toHaveAttribute('href', '/drew')
-  await expect(evidence.getByRole('rowheader')).toHaveCount(4)
+  await expect(evidence.getByRole('rowheader')).toHaveCount(5)
+  const qubi = evidence.getByRole('row', { name: /Developer SDKs & security/ })
+  await expect(qubi).toContainText('qubi Post-Quantum Zero-Knowledge Proof Protocol & SDK')
+  await expect(qubi).toContainText('1 billion simulations')
+  await expect(qubi.getByRole('link', { name: 'SDK on npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/@qubi-protocol/sdk')
   await expect(evidence).toContainText('All 40 staging diagnoses succeeded')
   for (const [name, href] of [
     ['API docs', 'https://007x-backend.vercel.app/'],
+    ['Protocol', 'https://github.com/qubi-protocol/protocol'],
     ['SDK example', docs + '/sdk.md'],
     ['Verify the transfer', docs + '/evm-transfer.md'],
     ['Explore 10 recovery cases', '/recovery'],

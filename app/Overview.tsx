@@ -1,4 +1,4 @@
-import { Activity, ArrowDown, ArrowRight, ArrowUpRight, CodeXml, Network, Play, Search } from 'lucide-react'
+import { Activity, ArrowDown, ArrowRight, ArrowUpRight, CodeXml, Network, Play, Search, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import styles from './Overview.module.css'
 
@@ -95,6 +95,19 @@ export default function Overview() {
                 All <strong>40 staging diagnoses</strong> succeeded while the audit service was
                 under pressure. I published both runs, including the first run’s transport error.{' '}
                 <Reference href={`${report}#what-happened-under-load`}>See the measurements</Reference>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">
+                <span><ShieldCheck aria-hidden="true" /> Developer SDKs &amp; security</span>
+              </th>
+              <td>
+                I built the <strong>qubi Post-Quantum Zero-Knowledge Proof Protocol &amp; SDK</strong> and
+                ran <strong>1 billion simulations</strong> during the research. The 007X backend uses
+                the SDK to sign and encrypt incident reports.{' '}
+                <Reference href="https://github.com/qubi-protocol/protocol">Protocol</Reference>
+                {' · '}
+                <Reference href="https://www.npmjs.com/package/@qubi-protocol/sdk">SDK on npm</Reference>
               </td>
             </tr>
           </tbody>
