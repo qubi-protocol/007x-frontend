@@ -44,6 +44,12 @@ export default function Home() {
   const audio = useRef<AudioContext | null>(null)
   const [done, setDone] = useState<string[]>([])
   const selected = scenarios[active]
+  function closePanel() {
+    if (window.location.hash === '#qubi') {
+      history.replaceState(history.state, '', location.pathname + location.search)
+    }
+    setPanel(null)
+  }
   const start = () => {
     setRun(createJournal(selected.id))
     setPanel(null)
@@ -72,6 +78,19 @@ export default function Home() {
     setSound(!sound)
   }
   useEffect(() => {
+    function syncAudit() {
+      if (window.location.hash === '#qubi') {
+        showIntro(false)
+        setPanel('qubi audit')
+      } else {
+        setPanel((current) => (current === 'qubi audit' ? null : current))
+      }
+    }
+    syncAudit()
+    window.addEventListener('hashchange', syncAudit)
+    return () => window.removeEventListener('hashchange', syncAudit)
+  }, [])
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(key)
       if (stored) {
@@ -82,6 +101,7 @@ export default function Home() {
       setDone(scenarios.filter((s) => localStorage.getItem('007x-done-' + s.id) === '1').map((s) => s.id))
       if (
         !stored &&
+        window.location.hash !== '#qubi' &&
         !sessionStorage.getItem('007x-intro') &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches
       ) {
@@ -177,6 +197,9 @@ export default function Home() {
               </button>
               <button onClick={() => setPanel('Protocol')}>Protocol</button>
               <button onClick={() => setPanel('SDK & CLI')}>SDK & CLI</button>
+              <button className="qubi" onClick={() => setPanel('qubi audit')}>
+                qubi
+              </button>
             </nav>
             <div className="right">
               <button
@@ -290,7 +313,7 @@ export default function Home() {
             </button>
           </footer>
         )}
-        {panel && <Drawer panel={panel} scenario={selected} close={() => setPanel(null)} start={start} />}
+        {panel && <Drawer panel={panel} scenario={selected} close={closePanel} start={start} />}
       </div>
     </>
   )

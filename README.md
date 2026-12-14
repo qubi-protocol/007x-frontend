@@ -1,28 +1,216 @@
-# 007X · Interactive recovery simulator
+# 007X · Cross-chain recovery simulator
 
-Track a simulated cross-chain transfer from a dropped connection through to an evidence-backed receipt. This Next.js app runs the [007X Rust engine and TypeScript SDK](https://github.com/qubi-protocol/007x) in the browser and compares the same journal with a replay by the [Express API](https://github.com/qubi-protocol/007x-backend).
+[![Verify 007x-frontend](https://github.com/qubi-protocol/007x-frontend/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/qubi-protocol/007x-frontend/actions/workflows/verify.yml)
+
+**[Start a mission](https://007x-frontend.vercel.app/) · [Try the qubi audit](https://007x-frontend.vercel.app/#qubi) · [Explore the API](https://007x-backend.vercel.app/)**
+
+Your connection drops just after you send a transfer. Did the money arrive? In 007X, you can interrupt a simulated transfer, reload the page and follow the original transaction to its destination. All funds and transactions are fictional. No wallet, account or API key is needed.
+
+[![The Missing Million mission selector with a simulated transfer from Base to Arbitrum](docs/mission.jpg)](https://007x-frontend.vercel.app/)
 
 ## Try it in a minute
 
-1. Start **The Missing Million**. Hit **Kill connection** while the transfer is in progress.
-2. Reload the page. Reconnect and follow the same transfer through settlement. The count stays at one submission.
-3. Expand the API result to compare the SHA-256 digest. Choose **Run qubi audit** to test an encrypted copy of the journal and a modified copy.
-4. Export the JSON or scrub the event journal. Click **Back to missions** to clear the active simulation and try a refund or destination retry.
+1. Open **The Missing Million** and select **Start mission**.
+2. Press **Kill connection** while the transfer is in progress. This pauses the simulation’s status checks. Leave your device online.
+3. Refresh the page and select **Reconnect**. Look for **Delivered**, **1** submission and **0** duplicates.
+4. Select **Replay trace**. Move the slider back to the interruption and open **Inspect event evidence**. The receipt appears only once the transfer has settled.
 
-All missions run on synthetic data. The demo needs no wallet or credentials. Browser storage holds the active journal and completion markers. Only a validated simulation journal goes to the HTTP verifier. A network outage can prevent verification but the local replay continues. The qubi experiment protects journal delivery and makes no claim about the underlying chain.
+For a second experiment, open [**qubi audit**](https://007x-frontend.vercel.app/#qubi) and choose **Run qubi audit**. The server encrypts a sample journal, recovers the original bytes and tests whether changing one encrypted byte causes rejection.
 
-## Local development
+## Three outcomes to investigate
 
-Use Node.js 26 and npm. Committed packages in `vendor/` come from `npm run pack:sdk` in the protocol repository. Lockfile integrity covers both tarballs.
+| Mission | What happened? | What to look for |
+| --- | --- | --- |
+| **The Missing Million** | The tracker lost contact during a 1,000,000 USDC transfer from Base. | The original transaction delivers on Arbitrum. Reconnecting adds no second submission. |
+| **Wrong Currency?** | The route exchanged 25 WETH for USDC before the bridge expired. | The refund returns 75,000 USDC on Base. The bridge returns the asset it received. |
+| **Second Chance** | The destination call ran out of gas. | A retry is pending before 250,000 USDC arrives on Arbitrum. The user signs nothing else. |
+
+Use **Export journal** to save a run before choosing **Back to missions**. Returning to the mission list clears the active run and keeps completion marks. Reload recovery depends on local browser storage.
+
+## How the simulator works
+
+The [Next.js app](app/page.tsx) runs the [007X TypeScript SDK and Rust engine](https://github.com/qubi-protocol/007x) in the browser. The [Express service](https://github.com/qubi-protocol/007x-backend) runs a second copy of the same engine. The simulator models [0x cross-chain status](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/tracking-transaction-status) and [recovery behavior](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery) using scripted observations. It never sends a trade to 0x.
+
+```mermaid
+flowchart TB
+  subgraph APP["1 · Next.js client"]
+    direction TB
+    Pick["Select a mission"]
+    Start["Start a transfer"]
+    Controls["Advance, disconnect or reconnect"]
+    Start --> Controls
+    EVM["Decode sample ERC-20 approval"]
+    Scope["Compare allowance and calculate gas"]
+    Pick --> Start
+    Start -.->|Separate example| EVM --> Scope
+  end
+
+  subgraph SDK["2 · TypeScript SDK in the browser"]
+    direction TB
+    Saved[("Browser storage")]
+    Create["Record one submission"]
+    Append["Append status or connection event"]
+    Restore["Validate saved events and identifiers"]
+    Journal["Versioned transfer journal"]
+    Export["Download journal.json"]
+    Cursor["Select the latest event or scrub back"]
+    Create --> Journal
+    Append --> Journal
+    Restore --> Journal
+    Journal -->|Export| Export
+    Journal --> Cursor
+    Journal -->|Save| Saved
+    Saved -->|Reload| Restore
+  end
+  APP -->|Mission events| SDK
+
+  subgraph RUST["3 · Local evaluation and React rendering"]
+    direction TB
+    Check["Rust via WebAssembly checks order and submissions"]
+    Decision{"What does the evidence show?"}
+    Offline["Disconnected · Wait for reconnect"]
+    Pending["In progress · Keep tracking"]
+    Done["Delivered or refunded"]
+    Receipt["SDK reads settled asset, chain and amount"]
+    View["Update map, counters and event details"]
+    Check --> Decision
+    Decision --> Offline --> View
+    Decision --> Pending --> View
+    Decision --> Done --> Receipt --> View
+  end
+  SDK -->|Events through selected step| RUST
+
+  subgraph VERIFY["4 · Browser journal checks"]
+    direction LR
+    Sample["Built-in replay from the qubi dialog"]
+    Canonical["Rebuild and serialize the complete journal"]
+    Hash["Compute SHA-256 locally"]
+    Sample --> Canonical --> Hash
+  end
+  RUST -->|Completed run| VERIFY
+
+  subgraph API["5 · Express service on Node.js 26"]
+    direction LR
+    subgraph CHECKS["Replay · automatic"]
+      direction TB
+      Inspect["POST /v1/inspect"]
+      Replay["Validate and replay with the same Rust rules"]
+      Report["Return decision, receipt and SHA-256"]
+      Inspect --> Replay --> Report
+    end
+    subgraph PROTECT["qubi · on demand"]
+      direction TB
+      Audit["POST /v1/qubi"]
+      Limit["Validate journal and check audit budget"]
+      Approve["Sign inventory with ML-DSA-65"]
+      Seal["Seal for the ML-KEM-768 recipient"]
+      Audit --> Limit --> Approve --> Seal
+    end
+    subgraph CHALLENGE["qubi · verification"]
+      direction TB
+      Open["Audit with recipient key and reopen"]
+      Compare["Compare recovered bytes"]
+      Tamper["Reject a one-byte ciphertext change"]
+      Result["Return audit summary and digests"]
+      Open --> Compare --> Tamper --> Result
+    end
+    CHECKS ~~~ PROTECT --> CHALLENGE
+  end
+  VERIFY -->|Compare or audit| API
+
+  subgraph REVIEW["6 · Browser comparison"]
+    direction TB
+    Verify["Match local decision, receipt and digest"]
+    Confirm["Check journal digest and audit results"]
+    Display["Show check details or a retry option"]
+    Verify --> Display
+    Confirm --> Display
+  end
+  API -->|Replay or audit result| REVIEW
+
+  classDef layer fill:#f1f4fb,stroke:#93a4c3,color:#172544
+  class APP,SDK,RUST,VERIFY,API,REVIEW layer
+  classDef group fill:#ffffff,stroke:#b4bfd5,color:#273651
+  class CHECKS,PROTECT,CHALLENGE group
+  classDef evidence fill:#192942,stroke:#8db7de,color:#edf5ff
+  classDef action fill:#332439,stroke:#ed8eb6,color:#fff0f8
+  classDef outcome fill:#12332e,stroke:#62c9b2,color:#e2fff6
+  class Saved,Journal,Cursor,Receipt,Canonical,Hash evidence
+  class Pick,Controls,Decision,Inspect,Audit action
+  class Done,Report,Result,Display outcome
+```
+
+### Follow one recovery
+
+The journal identifies a transfer with `originChain`, `originTxHash` and `quoteId`. A disconnect changes what the client can observe. The engine preserves the last known transfer state.
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant App as Browser
+  participant Store as Local storage
+  participant SDK as SDK and Rust engine
+  User->>App: Start mission
+  App->>SDK: Create journal
+  SDK-->>App: One origin submission
+  App->>Store: Save identifiers and events
+  User->>App: Kill connection
+  App->>Store: Save disconnected event
+  User->>App: Reload
+  Store-->>App: Saved journal
+  App->>SDK: Validate and restore
+  SDK-->>App: Wait for reconnect
+  User->>App: Reconnect
+  App->>SDK: Resume the original transfer
+  alt Delivery confirmed
+    SDK-->>App: Destination receipt
+  else Refund confirmed
+    SDK-->>App: Recovered token, chain and amount
+  end
+```
+
+### Inspect the timeline
+
+Open **Console** to step through the selected mission’s built-in replay. Its eight events follow a fixed simulation clock. Interactive runs can have different event counts because you choose when to disconnect.
+
+```mermaid
+timeline
+  title The Missing Million · Built-in replay
+  Events 1–2 : 0s · Submission saved
+             : 2s · Origin pending
+  Events 3–4 : 4s · Connection lost
+             : 6s · Tracking resumed
+  Events 5–6 : 8s · Origin confirmed
+             : 10s · Bridge pending
+  Events 7–8 : 12s · Bridge pending
+             : 14s · Delivery confirmed
+```
+
+Compare [event 3](https://007x-backend.vercel.app/v1/replay/million?step=3) with [event 8](https://007x-backend.vercel.app/v1/replay/million?step=8). The submission count stays at one. The first response has a null receipt. The last carries the destination amount and hash.
+
+## Verify an exported run
+
+The browser automatically compares a completed simulation with the server replay. To repeat that check from the directory containing your exported `journal.json`, run the following command.
+
+```sh
+curl -fsS https://007x-backend.vercel.app/v1/inspect \
+  -H 'Content-Type: application/json' --data-binary @journal.json
+```
+
+- **Replay.** The [browser verifier](app/Verify.tsx) compares the decision, receipt and SHA-256 digest of the reconstructed, compact journal. Use the [OpenAPI schema](https://007x-backend.vercel.app/openapi.json) or inspect the same file with the [CLI and MCP tools](https://github.com/qubi-protocol/007x/blob/main/docs/tools.md). The local mission still works if the service is unavailable.
+- **qubi.** The [server audit](https://github.com/qubi-protocol/007x-backend/blob/main/src/qubi.ts) uses the [qubi research SDK](https://www.npmjs.com/package/@qubi-protocol/sdk/v/0.1.2) with ML-DSA-65 owner signatures and ML-KEM-768 recipient key encapsulation. The server receives the validated simulation in plaintext over HTTPS and generates fresh keys per request. The journal digest stays the same across audits. The encrypted batch digest changes. This local witness audit establishes no public zero-knowledge proof or on-chain settlement.
+- **EVM evidence.** Expand [EVM evidence](app/EvmEvidence.tsx) beneath the journal. Compare an exact [ERC-20 approval](https://eips.ethereum.org/EIPS/eip-20) with an allowance one base unit above the limit. A separate synthetic receipt illustrates `gasUsed × effectiveGasPrice` for L2 execution, excluding [other Base fees](https://docs.base.org/base-chain/network-information/network-fees).
+
+## Run locally
+
+Use Node.js 26 and npm. The paired packages in `vendor/` come from [the protocol build](https://github.com/qubi-protocol/007x/blob/main/scripts/package-sdk.sh). The npm lockfile pins both archives.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). By default the app uses the [deployed API](https://007x-backend.vercel.app/). To use the local Express server, set `NEXT_PUBLIC_API_URL=http://127.0.0.1:4100` before development or a production build. This is a public URL. Keep keys out of it.
-
-## Test the app
+Open [localhost:3000](http://localhost:3000). The default verifier is the deployed API. For a local backend, set `NEXT_PUBLIC_API_URL=http://127.0.0.1:4100` before starting development or building for production. This URL is public. Keep credentials out of it.
 
 ```sh
 npm run build
@@ -30,6 +218,4 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Playwright starts the production build on port 3045. Tests run desktop and mobile flows, including restoration across reload and revalidation of the exported JSON. They simulate the HTTP verifier being unavailable. Supply `BASE_URL` to test an existing deployment or `CHROMIUM_PATH` to select a local browser binary.
-
-On Vercel use the Next.js preset and the repository root. No API secrets are required. The [art direction](ARTWORK.md) records the original illustration prompts.
+[Playwright](playwright.config.ts) starts the production app on port 3045 and checks desktop and mobile flows. Set `BASE_URL` to test an existing deployment or `CHROMIUM_PATH` to select a browser binary. For Vercel, use the Next.js preset at the repository root. See [art direction](ARTWORK.md) for the illustration prompts.

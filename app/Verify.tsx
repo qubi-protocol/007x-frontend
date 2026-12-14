@@ -16,7 +16,12 @@ import styles from './Verify.module.css'
 
 const api = (process.env.NEXT_PUBLIC_API_URL || 'https://007x-backend.vercel.app').replace(/\/+$/, '')
 type Check = 'inspect' | 'qubi'
-type Result = { summary: string; requestId: string; digest: string; batchDigest?: string }
+type Result = {
+  summary: string
+  requestId: string
+  digest: string
+  audit?: { batchDigest: string; signature: string; encapsulation: string; sealedBytes: number }
+}
 type Status =
   { phase: 'idle' | 'pending' } | { phase: 'error'; error: string } | { phase: 'ok'; result: Result }
 
@@ -63,6 +68,8 @@ async function check(kind: Check, body: string, signal: AbortSignal): Promise<Re
   if (kind === 'qubi') {
     if (
       data.qubiVersion !== '0.1.2' ||
+      data.algorithms?.signature !== 'ML-DSA-65' ||
+      data.algorithms?.encapsulation !== 'ML-KEM-768' ||
       data.verified !== true ||
       data.tamperRejected !== true ||
       data.plaintextBytes !== bytes.length ||
@@ -75,7 +82,12 @@ async function check(kind: Check, body: string, signal: AbortSignal): Promise<Re
     }
     return {
       ...result,
-      batchDigest: data.acceptedDigest,
+      audit: {
+        batchDigest: data.acceptedDigest,
+        signature: data.algorithms.signature,
+        encapsulation: data.algorithms.encapsulation,
+        sealedBytes: data.sealedBytes,
+      },
       summary: `qubi ${data.qubiVersion} recovered ${bytes.length} bytes. A one-byte change was rejected.`,
     }
   }
@@ -167,7 +179,7 @@ function CheckRow({ kind, body }: { kind: Check; body: string }) {
       </button>
       <div className={styles.outcome} aria-live="polite" aria-busy={busy}>
         {status.phase === 'idle' &&
-          'Seal and reopen this journal with fresh keys, then test a one-byte change.'}
+          'Test post-quantum delivery of this journal with ML-DSA-65 and ML-KEM-768.'}
         {busy &&
           (audit
             ? 'Testing encrypted delivery on the server…'
@@ -187,10 +199,16 @@ function CheckRow({ kind, body }: { kind: Check; body: string }) {
             <dl>
               <dt>Journal SHA-256</dt>
               <dd>{status.result.digest}</dd>
-              {status.result.batchDigest && (
+              {status.result.audit && (
                 <>
+                  <dt>Signature / key encapsulation</dt>
+                  <dd>
+                    {status.result.audit.signature} / {status.result.audit.encapsulation}
+                  </dd>
+                  <dt>Sealed delivery</dt>
+                  <dd>{status.result.audit.sealedBytes} bytes</dd>
                   <dt>qubi batch digest</dt>
-                  <dd>{status.result.batchDigest}</dd>
+                  <dd>{status.result.audit.batchDigest}</dd>
                 </>
               )}
               <dt>Request ID</dt>

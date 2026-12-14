@@ -192,6 +192,9 @@ footer button,
 .sound:hover {
   color: white;
 }
+.header nav button.qubi {
+  color: #61f2d2;
+}
 .header nav .current:after {
   content: '';
   height: 3px;
@@ -998,7 +1001,7 @@ body:has(dialog[open]) {
     width: 73px;
   }
   .header nav {
-    gap: 17px;
+    gap: 12px;
   }
   .header nav button {
     font-size: 12px;
@@ -1200,7 +1203,13 @@ body:has(dialog[open]) {
     gap: 5px;
   }
   .header nav {
-    gap: 10px;
+    gap: 8px;
+  }
+  .header nav button {
+    font-size: 11px;
+  }
+  .brand {
+    width: 60px;
   }
   .actions button {
     font-size: 13px;

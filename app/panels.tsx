@@ -11,8 +11,9 @@ import {
   Fingerprint,
 } from 'lucide-react'
 import { inspect, replay, type Scenario } from '@qubi-protocol/007x'
+import Verify from './Verify'
 
-export type Panel = 'Protocol' | 'SDK & CLI' | 'Console' | 'Mission brief'
+export type Panel = 'Protocol' | 'SDK & CLI' | 'Console' | 'Mission brief' | 'qubi audit'
 const guide =
   'https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery'
 export const api = process.env.NEXT_PUBLIC_API_URL || 'https://007x-backend.vercel.app'
@@ -76,6 +77,17 @@ function Protocol() {
           Express API <ExternalLink />
         </a>
       </p>
+      <p className="links">
+        <a href="https://github.com/qubi-protocol/007x" target="_blank" rel="noreferrer">
+          Protocol & SDK <ExternalLink />
+        </a>
+        <a href="https://github.com/qubi-protocol/007x-backend" target="_blank" rel="noreferrer">
+          Server <ExternalLink />
+        </a>
+        <a href="https://github.com/qubi-protocol/007x-frontend" target="_blank" rel="noreferrer">
+          Simulator <ExternalLink />
+        </a>
+      </p>
       <p className="credit">
         Built by Drew Raines ·{' '}
         <a
@@ -84,6 +96,50 @@ function Protocol() {
           rel="noreferrer"
         >
           AWS MCP disclosure credit <ExternalLink />
+        </a>
+      </p>
+    </>
+  )
+}
+function Audit({ scenario }: { scenario: Scenario }) {
+  return (
+    <>
+      <h3>
+        <ShieldCheck /> Post-quantum journal protection
+      </h3>
+      <p>
+        Can you change a single byte and get away with it? Run the test on the completed sample from
+        <strong> {scenario.title}</strong>. The server opens the encrypted original, then tries again with
+        a modified copy.
+      </p>
+      <Verify journal={replay(scenario.id)} />
+      <h3>
+        <Fingerprint /> What the keys do
+      </h3>
+      <p>
+        <strong>ML-DSA-65</strong> signs the list of approved files. <strong>ML-KEM-768</strong>{' '}
+        establishes a shared secret for the recipient. Expand a result to compare the journal and delivery
+        fingerprints.
+      </p>
+      <p className="credit">
+        This research demo creates fresh keys inside one server process. It tests delivery of a simulated
+        journal only. It makes no claim about wallet or bridge security and produces no zero-knowledge
+        proof.
+      </p>
+      <p className="links">
+        <a
+          href="https://github.com/qubi-protocol/007x-backend/blob/main/src/qubi.ts"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Audit code <ExternalLink />
+        </a>
+        <a
+          href="https://github.com/qubi-protocol/007x/blob/main/docs/architecture.md"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Architecture <ExternalLink />
         </a>
       </p>
     </>
@@ -250,6 +306,8 @@ export function Drawer({
         <h2>{panel}</h2>
         {panel === 'Protocol' ? (
           <Protocol />
+        ) : panel === 'qubi audit' ? (
+          <Audit scenario={scenario} />
         ) : panel === 'SDK & CLI' ? (
           <Developers id={scenario.id} />
         ) : panel === 'Console' ? (
