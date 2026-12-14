@@ -1,0 +1,7 @@
+.env*
+tests/
+.github/
+test-results/
+playwright-report/
+ARTWORK.md
+README.md
