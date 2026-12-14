@@ -23,10 +23,31 @@ export default function Release() {
       <div>
         <h2>A real USDC transfer</h2>
         <p>
-          A sender deposited 8.78 USDC on Base. The recipient received 8.773803 USDC on Arbitrum.
-          Check the approval and both transactions from public records. The original 0x quote is unavailable.
+          I traced Across deposit 6551136 from Base to Arbitrum. The sender deposited 8.78 USDC.
+          The original call requested 8.773803 USDC for the recipient, and the transfer log shows
+          exactly that amount. The original 0x quote and status are unavailable.
         </p>
-        <a href="https://github.com/qubi-protocol/007x/blob/main/docs/evm-transfer.md">
+        <div className={styles.lab}>
+          <div className={styles.labLabel}>Historical receipts · Gas used</div>
+          <a href="https://basescan.org/tx/0x74b46b366da887384e37df6fb88f6b7d1f173fd7176bd902c73d09cf29b6d7ca" target="_blank" rel="noreferrer">
+            Base approval · 55,437 ↗
+          </a>
+          <a href="https://basescan.org/tx/0x6dd38bdfa38b2dd71f45df8137249c728fc3c2f0c3a14b5ad540aa7af3e2596b" target="_blank" rel="noreferrer">
+            Base deposit · 73,709 ↗
+          </a>
+          <a href="https://arbiscan.io/tx/0xfa2217c8a617b8f564c0c0c8e7b405baf6939421cf97b5f90760851c61c7ed7c" target="_blank" rel="noreferrer">
+            Arbitrum delivery · 106,719 ↗
+          </a>
+          <details>
+            <summary>Decoded calldata and transfer log</summary>
+            <span>ERC-20 approve · 0x095ea7b3 · 8,780,000 base units</span>
+            <code>Spender 0x09aea4b2242abc8bb4bb78d537a67a245a7bec64</code>
+            <span>Across deposit · 0xad5425c6 · destination chain 42161</span>
+            <span>Arbitrum fillRelay · 0xdeff4b24 · transfer log 1 · 8,773,803 base units</span>
+            <code>Recipient 0x43244df83f1650c0ee034028c4c9add6fa16f651</code>
+          </details>
+        </div>
+        <a href="https://github.com/qubi-protocol/007x/blob/44d11bd39a84e1fa33c9e1e27783042402cef377/docs/evm-transfer.md">
           Verify the transfer ↗
         </a>
       </div>

@@ -3,6 +3,26 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { investigate, replay } from '@qubi-protocol/007x'
 
+test('the demo accepts the first tap only when it can handle it', async ({ page }) => {
+  const scripts = Promise.withResolvers<void>()
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await scripts.promise
+    await route.continue()
+  })
+  const reconnect = page.getByRole('button', { name: 'Reconnect', exact: true })
+  const compare = page.getByRole('button', { name: 'Check with API', exact: true })
+  try {
+    await page.goto('/drew', { waitUntil: 'commit' })
+    await expect(reconnect).toBeDisabled()
+    await expect(compare).toBeDisabled()
+  } finally {
+    scripts.resolve()
+  }
+  await reconnect.click()
+  await expect(page.getByRole('button', { name: 'Check retry' })).toBeVisible()
+  await expect(compare).toBeEnabled()
+})
+
 async function fitsViewport(page: Page) {
   const overflow = await page.evaluate(() => {
     const root = document.documentElement

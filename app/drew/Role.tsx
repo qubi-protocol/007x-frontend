@@ -5,12 +5,16 @@ import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { investigate, replay, scenarios } from '@qubi-protocol/007x'
 import EvmEvidence from '../EvmEvidence'
 import { useJournalCheck } from '../Verify'
+import { BridgeCheck, Replay, ToolCheck } from './Replay'
 import styles from './case.module.css'
 
 const repo = 'https://github.com/qubi-protocol/007x'
 const source = repo + '/blob/main/'
 const docs = source + 'docs/'
 const review = docs + 'design-review.md'
+const archive = repo + '/blob/44d11bd39a84e1fa33c9e1e27783042402cef377/docs/'
+const measurements = archive + 'release-review.md#what-happened-under-load'
+const transferReport = archive + 'evm-transfer.md'
 const backend = repo + '-backend/blob/main/'
 const runbook = backend + 'docs/incident.md'
 const veyro = 'https://github.com/veyro-real/.github/blob/8f97e10afddb6210c2634938dcb7b6c75e70e281/profile/README.md'
@@ -19,7 +23,7 @@ const api = (process.env.NEXT_PUBLIC_API_URL || 'https://007x-backend.vercel.app
 type Example = {
   title: string
   text: string
-  demo?: 'api' | 'timing' | 'incident' | 'refund' | 'approval' | 'diagram'
+  demo?: 'api' | 'timing' | 'incident' | 'refund' | 'approval' | 'diagram' | 'tools' | 'policy' | 'bridge'
   links: [string, string][]
 }
 
@@ -29,7 +33,7 @@ const groups: { name: string; examples: Example[] }[] = [
     examples: [
       {
         title: 'Build a trading API',
-        text: 'I started with a wallet support question. Has the customer already paid? I shipped an API that rebuilds a simulated transfer and tells the wallet what to do next.',
+        text: 'I built a recovery endpoint for stalled swaps. Pick a moment to compare the local Rust engine with the deployed API.',
         demo: 'api',
         links: [
           ['API docs', api],
@@ -39,21 +43,24 @@ const groups: { name: string; examples: Example[] }[] = [
       },
       {
         title: 'Extend support for chains and bridges',
-        text: 'I separated provider data from the recovery rules. Here a swap finishes before a bridge expires. The customer gets USDC back even though they started with WETH. My design review proposes how to add another bridge.',
-        demo: 'refund',
+        text: 'The same status can mean different things on different bridges. I extended the SDK to distinguish a Stargate retry from an xBridge support case. Both keep tracking one payment. I also kept older saved transfers readable.',
+        demo: 'bridge',
         links: [
-          ['Read the adapter', source + 'packages/sdk/src/observer.ts'],
-          ['Bridge rollout plan', review],
+          ['Try Stargate', '/recovery?case=stargate'],
+          ['Try xBridge', '/recovery?case=xbridge'],
+          ['SDK compatibility', docs + 'sdk.md#keeping-earlier-exports-usable'],
+          ['Bridge rollout plan', review + '#proposed-change--add-a-bridge'],
         ],
       },
       {
         title: 'Keep the API reliable on call',
-        text: 'I set request limits and timeouts. Expensive audits have a separate limit so status checks can continue. Each request gets an ID for support.',
+        text: 'I separated diagnosis from the more expensive audit. When an audit is rate limited, support can still get the same report and digest. I published the first failed replay request alongside the repeat run.',
         demo: 'timing',
         links: [
           ['On-call guide', runbook],
-          ['Timing check', backend + 'scripts/check-replay.mjs'],
-          ['Limit tests', backend + 'test/http.test.mjs'],
+          ['Targets and results', measurements],
+          ['First run', archive + 'evidence/v013/staging-first.json'],
+          ['Repeat run', archive + 'evidence/v013/staging-repeat.json'],
         ],
       },
       {
@@ -63,12 +70,13 @@ const groups: { name: string; examples: Example[] }[] = [
         links: [
           ['See a permanent failure', '/recovery'],
           ['Investigate the events', '/#incident'],
-          ['Compare chain receipts', docs + 'sdk.md#optional-server-side-observations'],
+          ['Trace a real payment', transferReport],
         ],
       },
       {
         title: 'Work with product, legal and GTM',
-        text: 'Support needs a way to find the request. I log its ID and outcome while keeping payment details out of application logs. My launch plan covers privacy review, customer messaging and partner escalation.',
+        text: 'A support agent needs to trace a failed request. A customer needs a clear next step. I designed the API to connect those answers without putting the payment history in application logs.',
+        demo: 'policy',
         links: [
           ['Launch decisions', review],
           ['Logging code', backend + 'src/index.ts'],
@@ -76,11 +84,12 @@ const groups: { name: string; examples: Example[] }[] = [
       },
       {
         title: 'Write designs and review changes',
-        text: 'I documented the decision to resume tracking. My review checklist asks whether a change could allow a second submission or display a receipt too early.',
+        text: 'A review caught a case where a failure on someone else’s transfer could close yours. I changed the adapter to check the route and original transaction first. A mismatch now leaves the case open and hides the unrelated support ID.',
         demo: 'diagram',
         links: [
           ['Design review', review],
           ['PR checklist', review + '#pull-request-checks'],
+          ['Regression test', repo + '/blob/7741a2cd3fd554847dcc569802d8bd98dd3b8842/packages/sdk/test/observer.test.mjs#L81-L110'],
           ['Full architecture', docs + 'architecture.md'],
         ],
       },
@@ -96,6 +105,7 @@ const groups: { name: string; examples: Example[] }[] = [
           ['Protocol', repo],
           ['Backend', repo + '-backend'],
           ['Frontend', repo + '-frontend'],
+          ['Deployed checks', repo + '-frontend/actions/workflows/deployed.yml'],
         ],
       },
       {
@@ -103,7 +113,8 @@ const groups: { name: string; examples: Example[] }[] = [
         text: 'The SDK, CLI and API can replay the same events. A developer can reproduce a support case locally without a wallet or API key.',
         links: [
           ['Use the SDK', docs + 'sdk.md'],
-          ['Run the CLI', docs + 'tools.md'],
+          ['Run the CLI', archive + 'tools.md#run-the-cli'],
+          ['API contract', api + '/openapi.json'],
           ['API tests', backend + 'test/http.test.mjs'],
         ],
       },
@@ -112,6 +123,7 @@ const groups: { name: string; examples: Example[] }[] = [
         text: 'I decode the approval from contract calldata and calculate the fee from a sample receipt. Try adding the smallest possible unit to the allowance.',
         demo: 'approval',
         links: [
+          ['Real approval and gas', transferReport + '#1-approval'],
           ['Inspect the code', repo + '-frontend/blob/main/app/EvmEvidence.tsx'],
           ['Approval tests', repo + '-frontend/blob/main/tests/evm.spec.ts'],
         ],
@@ -121,14 +133,17 @@ const groups: { name: string; examples: Example[] }[] = [
         text: 'The browser can still explain a transfer when the API goes offline. I documented where the current per-instance audit limit breaks down and how I would enforce a shared limit across replicas.',
         links: [
           ['Scaling plan', review + '#on-call-and-at-scale'],
+          ['Staging measurements', measurements],
           ['Request flow', '/architecture.svg'],
         ],
       },
       {
         title: 'Use AI with engineering judgment',
-        text: 'I built four read-only MCP tools so an assistant can investigate a transfer. Rust evaluates the event order. The SDK checks for a settlement amount and transaction hash before it shows a receipt.',
+        text: 'I use AI to suggest failure cases and turn them into repeatable tests. My four read-only MCP tools let an assistant inspect a transfer. The SDK checks the event history, and the tools have no signing or broadcast capability.',
+        demo: 'tools',
         links: [
           ['MCP tools', docs + 'tools.md#connect-an-mcp-client'],
+          ['MCP implementation', source + 'packages/tools/src/mcp.ts'],
           ['MCP tests', source + 'packages/tools/tests/mcp.test.mjs'],
         ],
       },
@@ -143,8 +158,9 @@ const groups: { name: string; examples: Example[] }[] = [
       },
       {
         title: 'Ship responsibly',
-        text: 'I keep simulations clearly labeled. If the API disagrees with a local replay, the interface reports the mismatch. If the report check fails, the download stays unavailable.',
+        text: 'I published both staging runs, including the first error. If a qubi audit is unavailable, the wallet can still offer a verified plain diagnosis. A mismatch blocks the download. Every example identifies what the evidence establishes.',
         links: [
+          ['Both staging runs', measurements],
           ['Test the failure paths', repo + '-frontend/blob/main/tests/incident.spec.ts'],
           ['Check the builds', repo + '/actions'],
         ],
@@ -160,7 +176,8 @@ const groups: { name: string; examples: Example[] }[] = [
         demo: 'refund',
         links: [
           ['Check destination evidence', '/recovery?case=destination'],
-          ['Try the three missions', '/'],
+          ['Try the three missions', '/#missions'],
+          ['Decode the Across payment', transferReport],
           ['Read-only checks', docs + 'sdk.md#optional-server-side-observations'],
         ],
       },
@@ -176,6 +193,7 @@ const groups: { name: string; examples: Example[] }[] = [
         title: 'Rust and TypeScript',
         text: 'I compiled the Rust recovery engine to WebAssembly. The TypeScript SDK uses it in the browser, Express service, CLI and MCP server.',
         links: [
+          ['Signed release', repo + '/releases/tag/v0.1.3'],
           ['Rust engine', source + 'programs/recovery/src/lib.rs'],
           ['TypeScript SDK', source + 'packages/sdk/src/journal.ts'],
           ['Integration tests', source + 'packages/sdk/test/incident.test.mjs'],
@@ -185,39 +203,40 @@ const groups: { name: string; examples: Example[] }[] = [
   },
 ]
 
-const original = replay('retry')
-const pending = investigate({ ...original, events: original.events.slice(0, 7) })
-const delivered = investigate(original)
 const refund = investigate(replay('refund'))
-function ApiResult({ timing }: { timing: boolean }) {
-  const { status, run } = useJournalCheck(
-    'inspect',
-    JSON.stringify(timing ? original : pending.journal),
-    true,
-  )
+function Reliability() {
+  const { status, run } = useJournalCheck('inspect', JSON.stringify(replay('retry')), true)
   return (
-    <div className={styles.result} role="status">
-      {status.phase === 'pending' && 'Checking the live API…'}
-      {status.phase === 'error' && (
-        <>
-          {status.error} <button onClick={run}>Try again</button>
-        </>
-      )}
-      {status.phase === 'ok' && (
-        <>
-          <strong>
-            {timing
-              ? status.result.elapsedMs + ' ms · One check from this browser'
-              : 'Live API matched · One submission · Retry in progress'}
-          </strong>
-          <span>
-            {timing
-              ? 'Includes network time and browser verification. This is one sample.'
-              : 'The sender can wait. No new signature is needed.'}
-          </span>
-          <code>Request ID {status.result.requestId}</code>
-        </>
-      )}
+    <div className={styles.lab}>
+      <div className={styles.labLabel}>Two staging runs · Simulated transfers</div>
+      <strong>40 of 40 diagnoses succeeded under audit pressure.</strong>
+      <span>Three audit requests were throttled. One of 20 replays had a transport error in the first run. All 20 passed on repeat.</span>
+      <details>
+        <summary>Compare p95 response times</summary>
+        <table>
+          <thead><tr><th>Route</th><th>First</th><th>Repeat</th></tr></thead>
+          <tbody>
+            <tr><th>Replay</th><td>639 ms</td><td>384 ms</td></tr>
+            <tr><th>Diagnosis</th><td>327 ms</td><td>358 ms</td></tr>
+            <tr><th>Audit</th><td>333 ms</td><td>336 ms</td></tr>
+          </tbody>
+        </table>
+        <span>95% of successful requests finished within the listed time. Each run used 20 replays and 20 diagnoses at concurrency 3, plus 10 audits at concurrency 2. These samples describe staging only.</span>
+      </details>
+      <div className={styles.result} role="status">
+        {status.phase === 'pending' && 'Checking the live API…'}
+        {status.phase === 'error' && <span>{status.error}</span>}
+        {status.phase === 'ok' && (
+          <>
+            <strong>{status.result.elapsedMs} ms · One live browser check</strong>
+            <span>Includes the network and local verification of a simulated transfer.</span>
+            <code>Request ID {status.result.requestId}</code>
+          </>
+        )}
+      </div>
+      <button className={styles.runCheck} onClick={run} disabled={status.phase === 'pending'}>
+        Check latency again
+      </button>
     </div>
   )
 }
@@ -225,8 +244,22 @@ function ApiResult({ timing }: { timing: boolean }) {
 function Sample({ demo }: { demo: Example['demo'] }) {
   switch (demo) {
     case 'timing':
+      return <Reliability />
     case 'api':
-      return <ApiResult timing={demo === 'timing'} />
+      return <Replay />
+    case 'bridge':
+      return <BridgeCheck />
+    case 'tools':
+      return <ToolCheck />
+    case 'policy':
+      return (
+        <div className={styles.result}>
+          <strong>Launch plan · Simulated gas failure</strong>
+          <span>Wallet copy — “Delivery is retrying. You don’t need to send again.”</span>
+          <span>Support — Look up the request ID, state and duration. Escalate a permanent failure with the provider reference.</span>
+          <span>Privacy review — Agree on retention and export access before onboarding a partner.</span>
+        </div>
+      )
     case 'diagram':
       return (
         <a className={styles.diagram} target="_blank" href="/recovery.svg" rel="noreferrer">
@@ -248,18 +281,7 @@ function Sample({ demo }: { demo: Example['demo'] }) {
         </div>
       )
     case 'incident':
-      return (
-        <div className={styles.result}>
-          <span>Event 3 · Connection lost</span>
-          <span>
-            Event {pending.diagnosis.evidenceStep} · {pending.diagnosis.headline}
-          </span>
-          <strong>
-            Event {original.events.length} · Delivered on {delivered.receipt?.chain} ·{' '}
-            {delivered.decision.submissions} submission
-          </strong>
-        </div>
-      )
+      return <Replay initialStep={8} />
     default:
       return null
   }
@@ -267,7 +289,7 @@ function Sample({ demo }: { demo: Example['demo'] }) {
 
 export default function Role() {
   const [group, choose] = useState(0)
-  const [active, expand] = useState<number | null>(null)
+  const [active, expand] = useState<number | null>(0)
   return (
     <div className={styles.rows}>
       <div className={styles.switcher} role="group" aria-label="Sections of the 0x role">
@@ -277,7 +299,7 @@ export default function Role() {
             aria-pressed={group === i}
             onClick={() => {
               choose(i)
-              expand(null)
+              expand(0)
             }}
           >
             {name}
@@ -290,7 +312,18 @@ export default function Role() {
         return (
           <div key={id} className={styles.row}>
             <h3>
-              <button aria-expanded={open} aria-controls={id} onClick={() => expand(open ? null : index)}>
+              <button
+                aria-expanded={open}
+                aria-controls={id}
+                onClick={(event) => {
+                  const heading = event.currentTarget
+                  expand(open ? null : index)
+                  // Collapsing a long example above can move this heading off screen.
+                  requestAnimationFrame(() => {
+                    if (heading.getBoundingClientRect().top < 0) heading.scrollIntoView()
+                  })
+                }}
+              >
                 {title}
                 <ChevronDown size={18} aria-hidden="true" />
               </button>

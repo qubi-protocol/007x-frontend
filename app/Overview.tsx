@@ -35,6 +35,9 @@ export default function Overview() {
             <a className="primary" href="/drew">
               <Play fill="currentColor" size={17} aria-hidden="true" /> Try the two-click demo
             </a>
+            <a className={`ghost ${styles.role}`} href="/drew#role">
+              Explore the 0x role <ArrowRight size={16} aria-hidden="true" />
+            </a>
             <a className={`ghost ${styles.jump}`} href="#missions">
               Missions <ArrowDown size={16} aria-hidden="true" />
             </a>

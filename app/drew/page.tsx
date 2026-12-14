@@ -62,12 +62,17 @@ export default function Drew() {
             </div>
             <h2 id="role-heading">How my work fits</h2>
             <p>Choose a requirement to see the work behind it.</p>
-            <a href="/#tour">
-              Take the full tour <ArrowUpRight size={16} />
-            </a>
-            <a className={styles.failure} href="/recovery">
-              What if recovery fails? <ArrowUpRight size={16} />
-            </a>
+            <div className={styles.links}>
+              <a href="#release">
+                Trace the USDC payment <ArrowDown size={16} aria-hidden="true" />
+              </a>
+              <a href="/#tour">
+                Take the full tour <ArrowUpRight size={16} />
+              </a>
+              <a href="/recovery">
+                What if recovery fails? <ArrowUpRight size={16} />
+              </a>
+            </div>
           </div>
           <Role />
         </section>

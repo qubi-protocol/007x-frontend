@@ -100,7 +100,13 @@ async function checkCase(page, id, expected) {
 async function checkWalkthrough(page, apiRelease) {
   const url = frontend + '/drew'
   const apiUrl = backend + '/v1/inspect'
-  await page.goto(url)
+  await page.goto(frontend + '/')
+  await expect(page.getByRole('link', { name: 'Explore the 0x role' })).toHaveAttribute('href', '/drew#role')
+  await expect(page.getByRole('region', { name: 'Engineering evidence' }).getByRole('rowheader')).toHaveCount(4)
+  const demo = page.getByRole('link', { name: 'Try the two-click demo' })
+  await expect(demo).toBeInViewport()
+  await demo.click()
+  await page.waitForURL(url)
   assert.equal(page.url(), url)
   const engine = page.getByTestId('loaded-engine')
   await expect(engine).toHaveText(/^[0-9a-f]{64}$/)
@@ -154,8 +160,19 @@ async function checkWalkthrough(page, apiRelease) {
   assert.equal(plain.requestId, diagnosis.headers()['x-request-id'])
   assert.equal(plain.sha256, sealed.sha256)
   assert.deepEqual(plain.report, sealed.report)
+
+  // The role explorer starts one observation before delivery in the same simulation.
+  await page.getByRole('link', { name: 'See how my work fits the role' }).click()
+  const role = page.locator('#role')
+  const pending = await capture(page, 'POST', apiUrl, () =>
+    role.getByRole('button', { name: 'Run live API check' }).click())
+  verifyDigest(pending.journal, pending.sha256)
+  assert.deepEqual(pending.journal, { ...journal, events: journal.events.slice(0, 7) })
+  assert.deepEqual([pending.decision.state, pending.submissions, pending.receipt], ['retrying', 1, null])
+  await expect(role.getByText('Request ID ' + pending.requestId, { exact: true })).toBeVisible()
+  const checkpoint = { requestId: pending.requestId, sha256: pending.sha256, decision: pending.decision, receipt: pending.receipt }
   return { release, audit: { ...sealed, downloadedSha256: downloaded.sha256, diagnosisRequestId: plain.requestId },
-    walkthrough: { url, apiUrl, requestId, sha256, stages, submissions: result.submissions, receipt } }
+    walkthrough: { url, apiUrl, requestId, sha256, stages, submissions: result.submissions, receipt, checkpoint } }
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })

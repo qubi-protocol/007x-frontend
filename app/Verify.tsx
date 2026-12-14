@@ -21,6 +21,12 @@ type Result = {
   summary: string
   requestId: string
   digest: string
+  inspection?: {
+    eventCount: number
+    submissions: number
+    decision: ReturnType<typeof inspect>
+    receipt: ReturnType<typeof receipt>
+  }
   audit?: { batchDigest: string; signature: string; encapsulation: string; sealedBytes: number }
 }
 type Status =
@@ -115,6 +121,12 @@ async function check(kind: Check, body: string, signal: AbortSignal): Promise<Re
   }
   return {
     ...result,
+    inspection: {
+      eventCount: data.eventCount,
+      submissions: data.submissions,
+      decision: data.decision,
+      receipt: data.receipt,
+    },
     elapsedMs: Math.round(performance.now() - started),
     summary: `Replay and SHA-256 match · ${local.events.length} events · ${decision.state}`,
   }

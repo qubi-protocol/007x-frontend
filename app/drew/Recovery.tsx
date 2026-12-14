@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, CheckCircle2, RotateCcw, Unplug, RefreshCw } from 'lucide-react'
 import { investigate, replay } from '@qubi-protocol/007x'
 import { IncidentAudit } from '../Incident'
@@ -32,11 +32,11 @@ const journey = [
 const source = replay('retry')
 const api = (process.env.NEXT_PUBLIC_API_URL || 'https://007x-backend.vercel.app').replace(/\/+$/, '')
 
-function Compare({ body, step }: { body: string; step: number }) {
+function Compare({ body, step, ready }: { body: string; step: number; ready: boolean }) {
   const { status, run } = useJournalCheck('inspect', body)
   return (
     <div className={styles.compare}>
-      <button type="button" onClick={run} disabled={status.phase === 'pending'}>
+      <button type="button" onClick={run} disabled={!ready || status.phase === 'pending'}>
         {status.phase === 'pending'
           ? 'Checking…'
           : status.phase === 'error'
@@ -57,6 +57,9 @@ function Compare({ body, step }: { body: string; step: number }) {
 }
 
 export default function Recovery() {
+  // The server renders the wallet before the browser can handle the first tap.
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
   const [position, setPosition] = useState(0)
   const { step, Icon, action, detail } = journey[position]
   const report = investigate({ ...source, events: source.events.slice(0, step) })
@@ -103,7 +106,7 @@ export default function Recovery() {
         <strong>{decision.submissions} submission</strong>
       </div>
       {!receipt && (
-        <button className={styles.mainAction} onClick={() => setPosition(position + 1)}>
+        <button className={styles.mainAction} disabled={!ready} onClick={() => setPosition(position + 1)}>
           {action} <ArrowRight size={19} />
         </button>
       )}
@@ -114,7 +117,7 @@ export default function Recovery() {
         </>
       )}
       <div className={styles.support}>
-        <Compare key={step} step={step} body={JSON.stringify(journal)} />
+        <Compare key={step} step={step} body={JSON.stringify(journal)} ready={ready} />
         {receipt && (
           <button onClick={() => setPosition(0)}>
             <RotateCcw size={14} /> Replay

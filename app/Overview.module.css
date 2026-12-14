@@ -29,6 +29,9 @@
 .lead .jump {
   display: none;
 }
+.lead .role {
+  color: var(--white);
+}
 .evidence {
   padding-block: clamp(20px, 3vw, 48px) 36px;
 }
@@ -136,6 +139,13 @@
   }
   .lead :global(.actions) {
     grid-template-columns: 1fr auto;
+  }
+  .lead .role {
+    grid-area: 2 / 1 / 3 / -1;
+    height: 36px;
+    background: none;
+    border: 0;
+    color: #ffa7bc;
   }
   .lead .jump {
     display: flex;
