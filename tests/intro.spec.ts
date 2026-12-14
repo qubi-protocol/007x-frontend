@@ -23,7 +23,7 @@ test('the first visit and reload go straight to the demo and evidence, without a
   await expect(demo).toHaveAttribute('href', '/drew')
   await expect(evidence.getByRole('rowheader')).toHaveCount(5)
   const qubi = evidence.getByRole('row', { name: /Developer SDKs & security/ })
-  await expect(qubi).toContainText('qubi Post-Quantum Zero-Knowledge Proof Protocol & SDK')
+  await expect(qubi).toContainText('I built qubi, a Post-Quantum Zero-Knowledge Proof Protocol & SDK.')
   await expect(qubi).toContainText('1 billion simulations')
   await expect(qubi.getByRole('link', { name: 'SDK on npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/@qubi-protocol/sdk')
   await expect(evidence).toContainText('All 40 staging diagnoses succeeded')

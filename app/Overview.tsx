@@ -102,8 +102,8 @@ export default function Overview() {
                 <span><ShieldCheck aria-hidden="true" /> Developer SDKs &amp; security</span>
               </th>
               <td>
-                I built the <strong>qubi Post-Quantum Zero-Knowledge Proof Protocol &amp; SDK</strong> and
-                ran <strong>1 billion simulations</strong> during the research. The 007X backend uses
+                <strong>I built qubi, a Post-Quantum Zero-Knowledge Proof Protocol &amp; SDK.</strong>{' '}
+                I ran <strong>1 billion simulations</strong> during the research. The 007X backend uses
                 the SDK to sign and encrypt incident reports.{' '}
                 <Reference href="https://github.com/qubi-protocol/protocol">Protocol</Reference>
                 {' · '}
