@@ -7,7 +7,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  ChevronsRight,
   CircleHelp,
   Compass,
   Grid2X2,
@@ -20,6 +19,7 @@ import { scenarios, createJournal, restore, inspect, type Journal } from '@qubi-
 import Brand, { Network } from './Brand'
 import { Drawer, type Panel } from './panels'
 import Mission from './Mission'
+import Overview from './Overview'
 
 const titles = [
   ['The Missing', 'Million'],
@@ -46,12 +46,15 @@ export default function Home() {
   const [active, select] = useState(0)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [run, setRun] = useState<Journal | null>(null)
+  const [previous, setPrevious] = useState<Journal | null>(null)
   const [saved, setSaved] = useState(true)
   const [sound, setSound] = useState(false)
-  const [intro, showIntro] = useState(false)
+  const returningToMissions = useRef(false)
   const audio = useRef<AudioContext | null>(null)
   const [done, setDone] = useState<string[]>([])
   const selected = scenarios[active]
+  const resume = previous?.scenario === selected.id ? previous : null
+  const missionAction = resume ? 'Resume mission' : 'Start mission'
   function closePanel() {
     if (linkedPanel()) {
       history.replaceState(history.state, '', location.pathname + location.search)
@@ -59,7 +62,9 @@ export default function Home() {
     setPanel(null)
   }
   const start = () => {
-    setRun(createJournal(selected.id))
+    history.replaceState(history.state, '', '#mission')
+    setRun(resume ?? createJournal(selected.id))
+    setPrevious(null)
     setPanel(null)
     window.scrollTo(0, 0)
   }
@@ -89,7 +94,6 @@ export default function Home() {
     function syncPanel() {
       const linked = linkedPanel()
       if (linked) {
-        showIntro(false)
         setPanel(linked)
       } else {
         setPanel((current) =>
@@ -109,20 +113,11 @@ export default function Home() {
       if (stored) {
         const journal = restore(stored)
         select(scenarios.findIndex((s) => s.id === journal.scenario))
-        setRun(journal)
+        // Refreshing a running mission continues it. A fresh visit still opens on the evidence.
+        if (location.hash === '#mission') setRun(journal)
+        else setPrevious(journal)
       }
       setDone(scenarios.filter((s) => localStorage.getItem('007x-done-' + s.id) === '1').map((s) => s.id))
-      if (
-        !stored &&
-        !linkedPanel() &&
-        !sessionStorage.getItem('007x-intro') &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ) {
-        sessionStorage.setItem('007x-intro', '1')
-        showIntro(true)
-        const timer = setTimeout(() => showIntro(false), 4500)
-        return () => clearTimeout(timer)
-      }
     } catch {
       setSaved(false)
     }
@@ -143,113 +138,102 @@ export default function Home() {
       setSaved(false)
     }
   }, [run, sound])
+  function showMissions() {
+    const missions = document.getElementById('missions')
+    missions?.focus({ preventScroll: true })
+    missions?.scrollIntoView()
+  }
   useEffect(() => {
-    const handle = (e: KeyboardEvent) => {
-      if (intro) {
-        if (['Escape', 'Enter', ' '].includes(e.key)) {
-          e.preventDefault()
-          showIntro(false)
-        }
-        return
-      }
-      if (run || panel || e.metaKey || e.altKey || e.ctrlKey) return
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft')
-        select((x) => (x + (e.key === 'ArrowRight' ? 1 : 2)) % 3)
+    if (!run && returningToMissions.current) {
+      returningToMissions.current = false
+      showMissions()
     }
-    window.addEventListener('keydown', handle)
-    return () => window.removeEventListener('keydown', handle)
-  }, [intro, run, panel])
+  }, [run])
   function back() {
+    history.replaceState(history.state, '', location.pathname + location.search)
     try {
       localStorage.removeItem(key)
     } catch {
       setSaved(false)
     }
+    returningToMissions.current = true
     setRun(null)
-    window.scrollTo(0, 0)
   }
   const change = (i: number) => {
     select((i + 3) % 3)
     if (sound) playTone(320)
   }
   return (
-    <>
-      {intro && (
-        <div className="intro" role="dialog" aria-label="007X intro">
-          <div className="introArt" />
-          <div className="introTitle">
-            <small>QUBI PROTOCOL PRESENTS</small>
-            <Brand />
-            <span>Cross-chain recovery</span>
-          </div>
-          <button className="skip" onClick={() => showIntro(false)}>
-            Skip intro <ChevronsRight size={17} />
-          </button>
-          <div className="clock" />
+    <div className={'shell ' + selected.id + (run ? ' working' : '')}>
+      {run && (
+        <div className="scene">
+          <img src={'/' + selected.id + '.webp'} alt="" />
         </div>
       )}
-      <div inert={intro} className={'shell ' + selected.id + (run ? ' working' : '')}>
-        <div className="scene" key={selected.id}>
-          <img src={'/' + selected.id + '.webp'} alt="" fetchPriority="high" />
-        </div>
-        <header>
-          <div className="frame header">
-            <a className="identity" href="/drew" aria-label="Drew Raines, API Products case study">
-              <Brand />
-            </a>
-            <nav aria-label="Main">
-              <button
-                className="current"
-                onClick={() =>
-                  run
-                    ? back()
-                    : document.getElementById('missions')?.scrollIntoView({ behavior: 'smooth' })
-                }
-              >
-                Missions
-              </button>
-              <button onClick={() => setPanel('Protocol')}>Protocol</button>
-              <button aria-label="SDK & CLI" onClick={() => setPanel('SDK & CLI')}>
-                SDK<span className="cliLabel"> & CLI</span>
-              </button>
-              <button
-                className="incidentLink"
-                aria-label="Incident desk"
-                title="Investigate a stuck transfer"
-                onClick={() => setPanel('Incident desk')}
-              >
-                <Activity size={17} aria-hidden="true" />
-                <span>Incidents</span>
-              </button>
-              <button className="qubi" onClick={() => setPanel('qubi audit')}>
-                qubi
-              </button>
-            </nav>
-            <div className="right">
-              <button
-                className="sound"
-                title={sound ? 'Mute effects' : 'Enable sound effects'}
-                aria-label="Sound effects"
-                aria-pressed={sound}
-                onClick={toggleSound}
-              >
-                {sound ? <Volume2 /> : <VolumeX />}
-              </button>
-              <button className="console" aria-label="Console" onClick={() => setPanel('Console')}>
-                <SquareTerminal size={18} />
-                <span>Console</span>
-              </button>
-            </div>
+      <header>
+        <div className="frame header">
+          <a className="identity" href="/drew" aria-label="Drew Raines, API Products case study">
+            <Brand />
+          </a>
+          <nav aria-label="Main">
+            <button className="current" onClick={run ? back : showMissions}>
+              Missions
+            </button>
+            <button onClick={() => setPanel('Protocol')}>Protocol</button>
+            <button aria-label="SDK & CLI" onClick={() => setPanel('SDK & CLI')}>
+              SDK<span className="cliLabel"> & CLI</span>
+            </button>
+            <button
+              className="incidentLink"
+              aria-label="Incident desk"
+              title="Investigate a stuck transfer"
+              onClick={() => setPanel('Incident desk')}
+            >
+              <Activity size={17} aria-hidden="true" />
+              <span>Incidents</span>
+            </button>
+            <button className="qubi" onClick={() => setPanel('qubi audit')}>
+              qubi
+            </button>
+          </nav>
+          <div className="right">
+            <button
+              className="sound"
+              title={sound ? 'Mute effects' : 'Enable sound effects'}
+              aria-label="Sound effects"
+              aria-pressed={sound}
+              onClick={toggleSound}
+            >
+              {sound ? <Volume2 /> : <VolumeX />}
+            </button>
+            <button className="console" aria-label="Console" onClick={() => setPanel('Console')}>
+              <SquareTerminal size={18} />
+              <span>Console</span>
+            </button>
           </div>
-        </header>
-        {run ? (
-          <Mission journal={run} update={setRun} back={back} saved={saved} suspended={!!panel} />
-        ) : (
-          <main className="frame landing">
-            <section className="hero" key={selected.id}>
-              <a className="makerLink" href="/drew">
-                Built by Drew Raines <span>· Two-click demo</span> <ArrowRight size={15} />
-              </a>
+        </div>
+      </header>
+      {run ? (
+        <Mission journal={run} update={setRun} back={back} saved={saved} suspended={!!panel} />
+      ) : (
+        <main>
+          <Overview />
+          <section
+            id="missions"
+            aria-label="Choose a mission"
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (panel || event.altKey || event.ctrlKey || event.metaKey) return
+              if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                event.preventDefault()
+                change(active + (event.key === 'ArrowRight' ? 1 : -1))
+              }
+            }}
+          >
+            <div className="scene">
+              <img src={'/' + selected.id + '.webp'} alt="" />
+            </div>
+            <div className="frame hero">
               <button
                 className="kicker missionInfo"
                 aria-label="Mission brief"
@@ -261,9 +245,9 @@ export default function Home() {
                 <span>{taglines[active]}</span>
                 <CircleHelp size={15} />
               </button>
-              <h1>
+              <h2 className="headline" aria-live="polite">
                 <span>{titles[active][0]}</span> <em>{titles[active][1]}</em>
-              </h1>
+              </h2>
               <p>{goals[active]}</p>
               <div className="route">
                 <Network chain={selected.origin} />
@@ -274,15 +258,15 @@ export default function Home() {
               </div>
               <div className="actions">
                 <button className="primary" onClick={start}>
-                  <Play fill="currentColor" size={17} /> Start mission
+                  <Play fill="currentColor" size={17} /> {missionAction}
                 </button>
                 <button className="ghost" onClick={() => setPanel('Guided tour')}>
                   <Compass size={18} />
                   Guided tour
                 </button>
               </div>
-            </section>
-            <section id="missions" aria-label="Choose a mission">
+            </div>
+            <div className="frame">
               <div className="selector">
                 <h2>
                   <Grid2X2 size={16} />
@@ -331,22 +315,24 @@ export default function Home() {
                   </button>
                 ))}
               </div>
-            </section>
-          </main>
-        )}
-        {!run && (
-          <footer className="frame">
-            <span>
-              <i />
-              Simulation only
-            </span>
-            <button onClick={() => setPanel('Protocol')}>
-              0x Cross-Chain API <span>·</span> Rust + TypeScript <CircleHelp size={14} />
-            </button>
-          </footer>
-        )}
-        {panel && <Drawer panel={panel} scenario={selected} close={closePanel} start={start} />}
-      </div>
-    </>
+            </div>
+          </section>
+        </main>
+      )}
+      {!run && (
+        <footer className="frame">
+          <span>
+            <i />
+            Simulation only
+          </span>
+          <button onClick={() => setPanel('Protocol')}>
+            0x Cross-Chain API <span>·</span> Rust + TypeScript <CircleHelp size={14} />
+          </button>
+        </footer>
+      )}
+      {panel && (
+        <Drawer panel={panel} scenario={selected} close={closePanel} start={start} missionAction={missionAction} />
+      )}
+    </div>
   )
 }

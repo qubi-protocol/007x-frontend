@@ -290,11 +290,13 @@ export function Drawer({
   close,
   scenario,
   start,
+  missionAction,
 }: {
   panel: Panel
   close: () => void
   scenario: Scenario
   start: () => void
+  missionAction: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -346,7 +348,7 @@ export function Drawer({
               </li>
             </ol>
             <button className="primary" onClick={start}>
-              Start mission
+              {missionAction}
             </button>
           </>
         )}

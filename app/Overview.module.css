@@ -1,0 +1,202 @@
+.cover {
+  position: relative;
+  --accent: var(--pink);
+  --accent2: #ffa060;
+}
+.cover .backdrop {
+  top: calc(-1px - var(--header-height));
+  bottom: 0;
+  height: auto;
+}
+.cover .backdrop::after {
+  background:
+    linear-gradient(0deg, var(--bg), transparent 26%),
+    linear-gradient(90deg, #0d0916f2, #11091cbd 25%, #12081a33 56%, transparent 80%),
+    linear-gradient(#0c0718b8, transparent 26%);
+}
+.lead h1 {
+  color: var(--white);
+  font-size: clamp(14px, 1.1vw, 18px);
+  text-shadow: 0 2px 6px #100919;
+}
+.cover .lead p {
+  max-width: min(48%, 32em);
+}
+.lead p strong {
+  text-wrap: nowrap;
+  text-shadow: none;
+}
+.lead .jump {
+  display: none;
+}
+.evidence {
+  padding-block: clamp(20px, 3vw, 48px) 36px;
+}
+.evidence table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.evidence th,
+.evidence td {
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  padding-block: 20px;
+}
+.evidence thead th {
+  color: #ff99b2;
+  font: 500 13px/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  padding: 0 0 14px;
+}
+.evidence tbody th {
+  width: 32%;
+  padding-right: 32px;
+}
+.evidence th span {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  font-size: clamp(17px, 1.25vw, 22px);
+  line-height: 1.4;
+}
+.evidence th svg {
+  flex: none;
+  width: 21px;
+  height: 1.4em;
+  color: var(--pink);
+}
+.evidence td {
+  font-size: clamp(16px, 1.15vw, 20px);
+  color: #ded8e8;
+  line-height: 1.65;
+}
+.evidence strong {
+  color: var(--white);
+  white-space: nowrap;
+}
+.evidence a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.evidence a:hover,
+.evidence a:focus-visible {
+  text-decoration: underline;
+  color: var(--white);
+}
+.resources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+  padding-top: 16px;
+}
+.resources a {
+  min-height: 40px;
+  font-size: 15px;
+}
+@media (max-width: 850px) {
+  .cover .backdrop::after {
+    background:
+      linear-gradient(0deg, var(--bg), transparent 28%),
+      linear-gradient(90deg, #0d0916f2, #10091c99 51%, transparent 76%),
+      linear-gradient(#0c0718b8, transparent 26%);
+  }
+  .cover .lead p {
+    max-width: 56%;
+  }
+  .evidence tbody th {
+    padding-right: 18px;
+  }
+}
+@media (max-width: 680px) {
+  .cover .backdrop {
+    height: clamp(320px, 88vw, 480px);
+  }
+  .cover .backdrop::after {
+    background:
+      linear-gradient(0deg, var(--bg), #0c09148c 30%, transparent 62%),
+      linear-gradient(90deg, #0d09165c, transparent 73%),
+      linear-gradient(#0c0718d9, transparent 38%);
+  }
+  .cover .lead {
+    padding-top: clamp(100px, 33vw, 185px);
+    padding-bottom: 18px;
+  }
+  .cover .lead p {
+    max-width: 100%;
+    font-size: 16px;
+  }
+  .lead p strong:global(.headline) {
+    font-size: min(13.7vw, 76px);
+  }
+  .lead :global(.actions) {
+    grid-template-columns: 1fr auto;
+  }
+  .lead .jump {
+    display: flex;
+    padding-inline: 14px;
+  }
+  .evidence table,
+  .evidence tbody,
+  .evidence tbody tr,
+  .evidence tbody th,
+  .evidence td {
+    display: block;
+    width: 100%;
+  }
+  .evidence thead,
+  .evidence thead tr {
+    display: flex;
+    flex: 1;
+    align-items: center;
+  }
+  .evidence thead tr {
+    gap: 10px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+  }
+  .evidence thead th + th::before {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 1px;
+    background: currentColor;
+    margin-right: 10px;
+    vertical-align: middle;
+  }
+  .evidence thead th {
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    border-bottom: none;
+  }
+  .evidence tbody th {
+    padding: 20px 0 0;
+    border: none;
+  }
+  .evidence th span {
+    gap: 10px;
+  }
+  .evidence td {
+    padding: 8px 0 20px;
+    font-size: 15px;
+  }
+  .resources {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+  }
+}
+@media (max-width: 380px) {
+  .lead .jump {
+    padding-inline: 8px;
+  }
+  .lead :global(.actions) svg {
+    width: 13px;
+  }
+}
