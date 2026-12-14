@@ -259,6 +259,29 @@
   color: #d6cde2;
   font-size: 15px;
 }
+.followup {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+  color: #e9dff5;
+  font-size: 14px;
+}
+.followup div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.followup button {
+  border: 1px solid #ff95bb7d;
+  border-radius: 9px;
+  color: #ffb2cd;
+  min-height: 40px;
+  padding: 0 12px;
+  font-weight: 700;
+}
+.followup button:hover {
+  background: #ff95bb16;
+}
 .details {
   margin-top: 9px;
   color: #d5c9df;

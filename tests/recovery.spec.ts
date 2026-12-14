@@ -14,7 +14,7 @@ function sample(id: string) {
   const settled = id === 'destination' || id === 'delivered'
   const failed = id === 'failed'
   const support = failed || id === 'xbridge'
-  const polling = id === 'stargate'
+  const polling = id === 'stargate' || id === 'xbridge'
   const zid = failed ? 'sim-007x-arb-01' : id === 'xbridge' ? 'sim-007x-xbridge-02' : undefined
   const walletText = support
     ? 'Do not send again. Contact 0x support. Reference (zid) ' + zid + '.'
@@ -32,6 +32,7 @@ function sample(id: string) {
     evidence: 'Evidence for ' + id,
     decision: {
       zid,
+      bridge: id === 'xbridge' ? 'xbridge' : undefined,
       submissions: 1,
       reason: 'Reason for ' + id,
       terminal: failed || settled,
@@ -109,6 +110,7 @@ test('a direct support link and destination examples distinguish a match from pa
   await page.goto('/recovery?case=xbridge')
   const panel = page.getByRole('region', { name: 'Case result' })
   await expect(panel.getByText('sim-007x-xbridge-02', { exact: true })).toBeVisible()
+  await expect(panel).toContainText('Keep polling')
   for (const id of [
     'ambiguous',
     'delivered',
@@ -130,6 +132,66 @@ test('a direct support link and destination examples distinguish a match from pa
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0)
   }
+})
+
+for (const outcome of ['delivered', 'failed', 'unresolved']) {
+  test('xBridge rechecks the same submission and handles ' + outcome, async ({ page }) => {
+    await page.clock.install()
+    let reads = 0
+    await page.route(url, route => {
+      expect(route.request().method()).toBe('GET')
+      expect(route.request().url()).toMatch(/\/v1\/recovery\/xbridge$/)
+      const initial = sample('xbridge')
+      if (++reads === 1 || outcome === 'unresolved') return route.fulfill({ headers, json: initial })
+      const final = sample(outcome)
+      final.id = 'xbridge'
+      final.decision.zid = initial.decision.zid
+      final.decision.bridge = 'xbridge'
+      final.walletText = outcome === 'failed' ? 'Recovery failed. Do not send again.' : 'Delivery verified.'
+      return route.fulfill({ headers, json: final })
+    })
+    await page.goto('/recovery?case=xbridge')
+    const panel = page.getByRole('region', { name: 'Case result' })
+    await expect(panel).toContainText('Rechecks completed 0 of 2')
+    await expect(panel).toContainText('Do not send again')
+    await expect(panel).toContainText('Keep polling')
+    await page.clock.fastForward(5_000)
+    if (outcome === 'unresolved') {
+      await expect(panel).toContainText('Rechecks completed 1 of 2')
+      await page.clock.fastForward(10_000)
+      await expect(panel).toContainText('Still open after two rechecks')
+    } else {
+      await expect(panel).toContainText('Polling stopped')
+    }
+    await expect(panel).toContainText('sim-007x-xbridge-02')
+    await expect(panel).toContainText('1 submission')
+    await expect(panel).toContainText(outcome === 'delivered' ? '250,000 USDC' : 'No settlement receipt')
+    await page.clock.fastForward(60_000)
+    expect(reads).toBe(outcome === 'unresolved' ? 3 : 2)
+  })
+}
+
+test('xBridge discards a foreign failure during recheck and keeps the last known reference', async ({ page }) => {
+  await page.clock.install()
+  let reads = 0
+  await page.route(url, route => {
+    const report = sample('xbridge')
+    if (++reads > 1) {
+      report.decision.zid = 'wrong-transfer'
+      report.decision.terminal = true
+      report.decision.state = 'failed'
+      report.polling = false
+    }
+    return route.fulfill({ headers, json: report })
+  })
+  await page.goto('/recovery?case=xbridge')
+  const panel = page.getByRole('region', { name: 'Case result' })
+  await expect(panel).toContainText('Keep polling')
+  await page.clock.fastForward(5_000)
+  await expect(panel).toContainText('Recheck unavailable')
+  await expect(panel).toContainText('sim-007x-xbridge-02')
+  await expect(panel).not.toContainText('wrong-transfer')
+  await expect(panel).toContainText('Still unresolved')
 })
 
 test('unknown IDs never reach the service and mismatched answers fail closed until a valid retry', async ({

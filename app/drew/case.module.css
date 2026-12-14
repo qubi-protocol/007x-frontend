@@ -539,3 +539,12 @@
   width: fit-content;
   margin-top: 12px;
 }
+
+.hash {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-size: 13px;
+  color: #ffc4b7;
+  user-select: all;
+}

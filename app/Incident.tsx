@@ -17,11 +17,13 @@ import styles from './Incident.module.css'
 
 const api = (process.env.NEXT_PUBLIC_API_URL || 'https://007x-backend.vercel.app').replace(/\/+$/, '')
 type Report = ReturnType<typeof investigate>
-type Audited = {
+type PlainReport = {
   requestId: string
   mode: 'simulation'
   report: Report
   sha256: string
+}
+type Audited = PlainReport & {
   audit: {
     qubiVersion: '0.1.2'
     algorithms: { signature: 'ML-DSA-65'; encapsulation: 'ML-KEM-768' }
@@ -33,14 +35,17 @@ type Audited = {
   }
 }
 
+type AuditResult =
+  | { phase: 'plain'; data: PlainReport; message: string; retryAfter: number }
+  | { phase: 'verified'; data: Audited }
 type AuditState =
   | { phase: 'idle' | 'pending' }
   | { phase: 'error'; message: string }
-  | { phase: 'verified'; data: Audited }
+  | AuditResult
 
 class AuditError extends Error {}
 
-async function auditReport(report: Report, signal: AbortSignal): Promise<Audited> {
+async function auditReport(report: Report, signal: AbortSignal): Promise<AuditResult> {
   if (!globalThis.crypto?.subtle)
     throw new AuditError('Open over HTTPS or localhost to verify the report.')
   const compact = JSON.stringify(report)
@@ -48,7 +53,7 @@ async function auditReport(report: Report, signal: AbortSignal): Promise<Audited
   const hash = await crypto.subtle.digest('SHA-256', bytes)
   const digest = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
   signal.throwIfAborted()
-  const response = await fetch(api + '/v1/incidents', {
+  const post = (path: string) => fetch(api + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(report.journal),
@@ -58,8 +63,11 @@ async function auditReport(report: Report, signal: AbortSignal): Promise<Audited
     cache: 'no-store',
     signal,
   })
-  if (response.status === 429) throw new AuditError('Audit limit reached. Try again in a minute.')
-  if (!response.ok) throw new AuditError('The audit service returned HTTP ' + response.status + '.')
+  const initial = await post('/v1/incidents')
+  const limited = initial.status === 429
+  const plain = limited || initial.status >= 500
+  const response = plain ? await post('/v1/diagnose') : initial
+  if (!response.ok) throw new AuditError('The service returned HTTP ' + response.status + '. Your local diagnosis is unchanged.')
   const data = await response.json()
   if (
     data?.mode !== 'simulation' ||
@@ -69,6 +77,15 @@ async function auditReport(report: Report, signal: AbortSignal): Promise<Audited
     data.sha256 !== digest
   ) {
     throw new AuditError('The server report or its SHA-256 digest differs from this replay.')
+  }
+  if (plain) {
+    const seconds = Number(initial.headers.get('Retry-After'))
+    return {
+      phase: 'plain',
+      data: { requestId: data.requestId, mode: data.mode, report: data.report, sha256: data.sha256 },
+      message: limited ? 'The audit limit was reached.' : 'The audit service is unavailable.',
+      retryAfter: limited ? (Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 60 ? seconds : 60) : 0,
+    }
   }
   const audit = data.audit
   if (
@@ -85,10 +102,10 @@ async function auditReport(report: Report, signal: AbortSignal): Promise<Audited
   ) {
     throw new AuditError('The qubi result is missing or inconsistent. The report was not verified.')
   }
-  return data
+  return { phase: 'verified', data }
 }
 
-function download(data: Audited) {
+function download(data: PlainReport | Audited) {
   const { scenario, events } = data.report.journal
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
@@ -99,8 +116,14 @@ function download(data: Audited) {
 
 export function IncidentAudit({ report, simple = false }: { report: Report; simple?: boolean }) {
   const [state, setState] = useState<AuditState>({ phase: 'idle' })
+  const [cooldown, setCooldown] = useState(false)
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [])
+  useEffect(() => {
+    if (state.phase !== 'plain' || !state.retryAfter) return
+    const timer = window.setTimeout(() => setCooldown(false), state.retryAfter * 1000)
+    return () => window.clearTimeout(timer)
+  }, [state])
 
   async function submit() {
     if (active.current) return
@@ -114,8 +137,11 @@ export function IncidentAudit({ report, simple = false }: { report: Report; simp
       setState({ phase: 'error', message: 'The audit timed out. Try again when connected.' })
     }, 15_000)
     try {
-      const data = await auditReport(report, controller.signal)
-      if (!controller.signal.aborted) setState({ phase: 'verified', data })
+      const result = await auditReport(report, controller.signal)
+      if (!controller.signal.aborted) {
+        setCooldown(result.phase === 'plain' && result.retryAfter > 0)
+        setState(result)
+      }
     } catch (error) {
       if (!controller.signal.aborted) {
         setState({
@@ -141,6 +167,29 @@ export function IncidentAudit({ report, simple = false }: { report: Report; simp
           <div role="alert" className={styles.error}>
             <TriangleAlert size={17} aria-hidden="true" /> {state.message}
           </div>
+        )}
+        {state.phase === 'plain' && (
+          <>
+            <strong>Diagnosis available without an audit</strong>
+            <p>
+              {state.message} The API matched your local report.
+              {cooldown && ' You can retry the audit after ' + state.retryAfter + ' seconds.'}
+            </p>
+            <details className={styles.proof}>
+              <summary>View diagnosis evidence</summary>
+              <dl>
+                <dt>Cause at step {report.diagnosis.evidenceStep}</dt>
+                <dd>{report.diagnosis.headline}</dd>
+                <dt>Report SHA-256</dt>
+                <dd>{state.data.sha256}</dd>
+                <dt>Request ID</dt>
+                <dd>{state.data.requestId}</dd>
+              </dl>
+            </details>
+            <button type="button" className={styles.action} onClick={() => download(state.data)}>
+              <Download size={17} aria-hidden="true" /> Download plain diagnosis
+            </button>
+          </>
         )}
         {result && (
           <>
@@ -179,7 +228,7 @@ export function IncidentAudit({ report, simple = false }: { report: Report; simp
         <button type="button" className={styles.action} onClick={() => download(result)}>
           <Download size={17} aria-hidden="true" /> Download report
         </button>
-      ) : (
+      ) : !cooldown && (
         <button type="button" className={styles.action} onClick={submit} disabled={pending}>
           {pending ? (
             <LoaderCircle size={17} aria-hidden="true" className={styles.spin} />
@@ -192,6 +241,8 @@ export function IncidentAudit({ report, simple = false }: { report: Report; simp
       <p className={styles.note}>
         {result
           ? 'The download contains plain JSON and the audit result. This check covers the report only.'
+          : state.phase === 'plain'
+            ? 'The download contains the simulation report and its digest. It has no qubi audit.'
           : simple
             ? 'The server checks the simulated report for changes.'
             : 'The server receives this simulated journal through the selected step. It uses fresh keys to test post-quantum protection of the report. This check cannot prove settlement.'}

@@ -154,3 +154,13 @@ test('Drew compares each step, recovers locally after a mismatch and shows evide
     await fitsViewport(page)
   }
 })
+
+test('browser hashes the instantiated Rust module and links the real transfer evidence', async ({page}) => {
+  const manifest = JSON.parse(await readFile('vendor/manifest.json', 'utf8'))
+  await page.goto('/drew#release')
+  const engine = page.getByTestId('loaded-engine')
+  await expect(engine).toHaveText(manifest.sha256['recovery.wasm'])
+  await expect(engine).toHaveAttribute('data-source', manifest.source)
+  await expect(page.getByRole('link', {name: 'Verify the transfer'})).toHaveAttribute('href', /evm-transfer.md$/)
+  await fitsViewport(page)
+})

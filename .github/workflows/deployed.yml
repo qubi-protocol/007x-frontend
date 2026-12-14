@@ -1,0 +1,42 @@
+name: Check deployed recovery and qubi
+on:
+  workflow_dispatch:
+  deployment_status:
+permissions:
+  contents: read
+jobs:
+  published:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '26.3.0'
+      - name: Verify the signed release before using it
+        run: node scripts/verify-release.mjs vendor release.lock.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm ci --ignore-scripts
+      - name: Prepare Chromium
+        run: |
+          if browser="$(command -v google-chrome)"; then
+            echo "CHROMIUM_PATH=$browser" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
+      - name: Compare deployed bytes, ten wallet cases, the two-click flow and an audited download
+        run: |
+          node scripts/check-recovery.mjs --frontend-revision "$GITHUB_SHA" \
+            --backend-revision "$(node -p "require('./release-api.json').revision")" > deployed.json
+          echo '### Deployed 007X evidence' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' deployed.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: deployed-recovery
+          path: deployed.json
+          if-no-files-found: error
+          retention-days: 60

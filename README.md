@@ -58,11 +58,22 @@ Your connection drops just after you send a transfer. Did the money arrive? In 0
 
 [Open the recovery desk](https://007x-frontend.vercel.app/recovery). Start with a permanent failure. Copy the 0x reference, open **API details**, and compare the provider reference with the separate request ID. Switch to [xBridge](https://007x-frontend.vercel.app/recovery?case=xbridge) to see why support can also be the right choice while an outcome is still open.
 
-The [ten examples](app/recovery/cases.ts) all use simulations. The [browser tests](tests/recovery.spec.ts) cover stale responses, invalid results and support handoffs. Run the following from a frontend checkout with Playwright Chromium installed. The [release check](scripts/check-recovery.mjs) reads the deployed API responses through the real browser, verifies their digests, and compares the wallet text and original two-click flow. It accepts optional operator-supplied Git revisions as context.
+The [ten examples](app/recovery/cases.ts) all use simulations. The [browser tests](tests/recovery.spec.ts) cover stale responses, invalid results and support handoffs. The xBridge example checks the same transfer again after five seconds and then ten seconds. If the status persists, the transfer stays open and the support reference remains visible. Select a later delivery or failure to see how tracking ends.
+
+## Check the live release
+
+[Browser engine fingerprint](https://007x-frontend.vercel.app/drew#release) · [API fingerprint](https://007x-backend.vercel.app/health) · [Signed artifacts](https://github.com/qubi-protocol/007x/releases/tag/v0.1.3) · [Independent historical transfer](https://github.com/qubi-protocol/007x/blob/main/docs/evm-transfer.md)
+
+The [release check](scripts/check-recovery.mjs) reads the browser's hash of the instantiated WebAssembly module and compares it with the API and the authenticated manifest. It requires the expected frontend commit and [pinned backend commit](release-api.json). Each response must come from that backend revision. It exercises the two-click flow, checks the ten live API answers, runs one real qubi audit, downloads the report and recalculates the digest. A separate plain diagnosis must agree.
 
 ```sh
-node scripts/check-recovery.mjs
+npm ci
+npx playwright install chromium
+node scripts/verify-release.mjs vendor release.lock.json --installed
+node scripts/check-recovery.mjs --frontend-revision "$(git rev-parse HEAD)" --backend-revision "$(node -p "require('./release-api.json').revision")"
 ```
+
+For maintainers, [the paired release command](scripts/deploy-pair.mjs) is `node scripts/deploy-pair.mjs ../backend` from the frontend checkout. It requires authenticated GitHub and Vercel CLIs and two clean, linked main branches with dependencies installed. It checks the pins, deploys the API and browser, and then dispatches [the deployed check](.github/workflows/deployed.yml). A failed check exits nonzero. The workflow also listens for successful GitHub production deployment events and publishes the captured evidence in its summary and artifact.
 
 ## Walk through a failed delivery
 
@@ -73,6 +84,8 @@ The [incident desk](https://007x-frontend.vercel.app/#incident) opens on **Secon
 3. **Step 8.** The receipt shows **250,000 USDC delivered on Arbitrum**. The submission count stays at 1. The evidence still points to step 7 because that event explains why the retry happened.
 4. Select **Audit report with qubi**. The browser sends only the simulated events through the selected step and their transfer identifiers. The server rebuilds the report, encrypts it, recovers the original bytes and checks that changing one encrypted byte causes rejection.
 5. Once **Report verified** appears, open **View audit evidence** to see the report’s digital fingerprint. Select **Download report** to save `007x-retry-step-8-report.json`. The file contains the readable report and audit result. The check covers the report and cannot establish that funds moved on a blockchain.
+
+If the optional audit is throttled or unavailable, the desk requests a diagnosis through `POST /v1/diagnose`. When the report and digest match the local replay, **Download plain diagnosis** saves the evidence without an audit result. The desk respects the server’s `Retry-After` delay. [Inspect the paired HTTP responses](https://github.com/qubi-protocol/007x-backend/blob/main/docs/diagnosis.json).
 
 ### How the incident desk checks your report
 
@@ -94,15 +107,23 @@ sequenceDiagram
   Desk->>API: POST /v1/incidents with the journal
   API->>Server: Validate events and rebuild the report
   Server-->>API: Report for the same step
-  API->>Qubi: Seal, audit, reopen and test a changed byte
-  Qubi-->>API: Audit result and batch digest
-  API-->>Desk: Rebuilt report, SHA-256 and audit result
-  alt Reports and digests match and audit passes
-    Desk-->>You: Report verified
-    You->>Desk: Download report
-    Desk-->>You: Plain JSON with audit evidence
-  else A check fails
-    Desk-->>You: Show the error and allow another attempt
+  alt Audit throttled or unavailable
+    API-->>Desk: 429 with Retry-After or 503
+    Desk->>API: POST /v1/diagnose with the same journal
+    API-->>Desk: Report and SHA-256
+    Desk->>Desk: Compare the full report and its digest
+    Desk-->>You: Offer a plain download only on a match
+  else Audit available
+    API->>Qubi: Seal, audit, reopen and test a changed byte
+    Qubi-->>API: Audit result and batch digest
+    API-->>Desk: Rebuilt report, SHA-256 and audit result
+    alt Reports and digests match and audit passes
+      Desk-->>You: Report verified
+      You->>Desk: Download report
+      Desk-->>You: Plain JSON with audit evidence
+    else A check fails
+      Desk-->>You: Keep the local diagnosis and show the error
+    end
   end
 ```
 
@@ -204,14 +225,17 @@ flowchart TB
       direction TB
       Audit["POST /v1/qubi"]
       Investigate["POST /v1/incidents"]
+      Plain["POST /v1/diagnose"]
       Rebuild["Rebuild report from observed events"]
-      Limit["Validate journal and check audit budget"]
+      Limit["Check audit budget"]
       Approve["Sign inventory with ML-DSA-65"]
       Seal["Seal for the ML-KEM-768 recipient"]
       Audit --> Limit
-      Investigate --> Limit
-      Limit -->|Incident| Rebuild --> Approve
-      Limit -->|Journal| Approve --> Seal
+      Investigate --> Rebuild
+      Plain --> Rebuild
+      Rebuild -->|Plain| Diagnosis["Return full report and SHA-256"]
+      Rebuild -->|Audit| Limit
+      Limit -->|Slot available| Approve --> Seal
     end
     subgraph CHALLENGE["qubi · verification"]
       direction TB
@@ -221,7 +245,8 @@ flowchart TB
       Result["Return audit summary and digests"]
       Open --> Compare --> Tamper --> Result
     end
-    CHECKS ~~~ PROTECT --> CHALLENGE
+    CHECKS ~~~ PROTECT
+    Seal --> Open
   end
   VERIFY -->|Send journal only| API
 

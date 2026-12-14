@@ -13,7 +13,7 @@ const docs = source + 'docs/'
 const review = docs + 'design-review.md'
 const backend = repo + '-backend/blob/main/'
 const runbook = backend + 'docs/incident.md'
-const veyro = 'https://github.com/veyro-real'
+const veyro = 'https://github.com/veyro-real/.github/blob/8f97e10afddb6210c2634938dcb7b6c75e70e281/profile/README.md'
 const api = (process.env.NEXT_PUBLIC_API_URL || 'https://007x-backend.vercel.app').replace(/\/+$/, '')
 
 type Example = {
@@ -168,7 +168,7 @@ const groups: { name: string; examples: Example[] }[] = [
         title: 'Solana and Veyro',
         text: 'I built Veyro’s SDK and CLI on Solana for delegated spending limits and safe retries. I brought the same question to 007X. How can a wallet resume tracking without submitting a second payment?',
         links: [
-          ['Explore Veyro', veyro],
+          ['Read the Veyro design', veyro],
           ['007X recovery rules', docs + 'protocol.md'],
         ],
       },

@@ -12,6 +12,7 @@ export const cases = [
 ] as const
 
 export type CaseId = (typeof cases)[number]['id']
+export type Outcome = 'delivered' | 'failed'
 export const api = (process.env.NEXT_PUBLIC_API_URL || 'https://007x-backend.vercel.app').replace(
   /\/+$/,
   '',
@@ -53,7 +54,7 @@ function text(v: unknown, max = 1024): v is string {
 
 // This desk only understands the published simulations. Never attach a verdict from
 // another case, a second submission or an unsupported receipt to the selected example.
-export function matches(value: unknown, id: CaseId): value is Result {
+export function matches(value: unknown, id: CaseId, outcome: Outcome | null = null): value is Result {
   if (
     !record(value) ||
     value.id !== id ||
@@ -74,12 +75,14 @@ export function matches(value: unknown, id: CaseId): value is Result {
     d.submissions !== 1 ||
     (d.zid !== undefined && !text(d.zid, 128)) ||
     (d.bridge !== undefined && !text(d.bridge, 64)) ||
-    value.polling !== (d.action === 'poll')
+    value.polling !== (d.action === 'poll' || (id === 'xbridge' && d.state === 'support'))
   )
     return false
 
+  if (outcome && d.state !== outcome) return false
+  if (id === 'xbridge' && (d.bridge !== 'xbridge' || d.zid !== 'sim-007x-xbridge-02')) return false
   const receipt = value.receipt
-  if (id === 'delivered' || id === 'destination') {
+  if (id === 'delivered' || id === 'destination' || (id === 'xbridge' && d.state === 'delivered')) {
     return (
       d.state === 'delivered' &&
       d.action === 'done' &&
@@ -90,12 +93,15 @@ export function matches(value: unknown, id: CaseId): value is Result {
       receipt.token === 'USDC' &&
       receipt.amount === '250000' &&
       text(receipt.txHash) &&
-      /^0x[0-9a-f]{64}$/i.test(receipt.txHash)
+      receipt.txHash === '0x' + 'b703'.repeat(16)
     )
   }
-  if (receipt !== null || d.terminal !== (id === 'failed')) return false
-  if (id === 'failed' || id === 'xbridge') {
-    return d.state === (id === 'failed' ? 'failed' : 'support') && d.action === 'support' && text(d.zid)
+  if (receipt !== null || d.terminal !== (d.state === 'failed')) return false
+  if (id === 'failed') {
+    return d.state === 'failed' && d.action === 'support' && d.zid === 'sim-007x-arb-01'
+  }
+  if (id === 'xbridge') {
+    return (d.state === 'failed' || d.state === 'support') && d.action === 'support'
   }
   if (id === 'stargate') return d.state === 'retrying' && d.action === 'poll'
   return (d.state === 'review' || d.state === 'unknown') && d.action === 'review'

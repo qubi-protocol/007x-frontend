@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { parseArgs } from 'node:util'
+import { readFile } from 'node:fs/promises'
+import { assertRelease } from './check-release.mjs'
 import { chromium, expect } from '@playwright/test'
 
 const { values } = parseArgs({
@@ -13,6 +15,8 @@ const { values } = parseArgs({
 })
 const frontend = 'https://007x-frontend.vercel.app'
 const backend = 'https://007x-backend.vercel.app'
+const expected = { frontend: values['frontend-revision'], backend: values['backend-revision'] }
+for (const revision of Object.values(expected)) assert.match(revision ?? '', /^[a-f0-9]{40}$/, 'Pass both expected full release revisions')
 const cases = {
   failed: ['failed', 'support', true],
   'refund-incomplete': ['review', 'review', false],
@@ -40,6 +44,7 @@ async function capture(page, method, apiUrl, trigger) {
   assert.equal(data.mode, 'simulation')
   assert.match(data.requestId, /^[a-f0-9-]{36}$/i)
   assert.equal(await response.headerValue('x-request-id'), data.requestId)
+  assert.equal(await response.headerValue('x-007x-revision'), expected.backend)
   assert.equal(data.decision.submissions, 1)
   if (method === 'POST') assert.deepEqual(response.request().postDataJSON(), data.journal)
   return data
@@ -57,7 +62,7 @@ async function checkCase(page, id, expected) {
   const { decision, receipt, polling } = sample
   const { state, action, terminal, zid, bridge } = decision
   assert.deepEqual([state, action, terminal], expected, id)
-  assert.equal(polling, action === 'poll')
+  assert.equal(polling, action === 'poll' || id === 'xbridge')
   if (id === 'failed') assert.equal(zid, 'sim-007x-arb-01')
   if (id === 'xbridge') assert.equal(zid, 'sim-007x-xbridge-02')
   if (state !== 'delivered') assert.equal(receipt, null)
@@ -92,11 +97,19 @@ async function checkCase(page, id, expected) {
   return { url, apiUrl, response: { requestId, mode, ...sample, sha256 } }
 }
 
-async function checkWalkthrough(page) {
+async function checkWalkthrough(page, apiRelease) {
   const url = frontend + '/drew'
   const apiUrl = backend + '/v1/inspect'
   await page.goto(url)
   assert.equal(page.url(), url)
+  const engine = page.getByTestId('loaded-engine')
+  await expect(engine).toHaveText(/^[0-9a-f]{64}$/)
+  const release = assertRelease({
+    wasmSha256: await engine.textContent(),
+    revision: await engine.getAttribute('data-revision'),
+    source: await engine.getAttribute('data-source'),
+    manifestSha256: await engine.getAttribute('data-manifest'),
+  }, apiRelease, expected)
   const panel = page.getByRole('region', { name: 'Transfer status' })
   const click = (name) => panel.getByRole('button', { name, exact: true }).click()
   const stages = ['Connection lost', 'Destination ran out of gas', 'Delivered']
@@ -116,13 +129,43 @@ async function checkWalkthrough(page) {
   assert.deepEqual([decision.state, decision.terminal, result.submissions], ['delivered', true, 1])
   assert.deepEqual([receipt.amount, receipt.token, receipt.chain], ['250000', 'USDC', 'Arbitrum'])
   await expect(panel.getByText('The API matches this step.', { exact: true })).toBeVisible()
-  return { url, apiUrl, requestId, sha256, stages, submissions: result.submissions, receipt }
+  const [auditResponse] = await Promise.all([
+    page.waitForResponse(r => r.url() === backend + '/v1/incidents' && r.request().method() === 'POST'),
+    click('Audit report with qubi'),
+  ])
+  assert.equal(auditResponse.status(), 200)
+  const sealed = await auditResponse.json()
+  assert.equal(await auditResponse.headerValue('x-request-id'), sealed.requestId)
+  assert.equal(await auditResponse.headerValue('x-007x-revision'), expected.backend)
+  assert.deepEqual(sealed.report.journal, journal)
+  assert.equal(sealed.audit.verified, true)
+  assert.equal(sealed.audit.tamperRejected, true)
+  assert.equal(sealed.audit.qubiVersion, '0.1.2')
+  assert.deepEqual(sealed.audit.algorithms, {signature: 'ML-DSA-65', encapsulation: 'ML-KEM-768'})
+  await expect(panel.getByText('Report verified', { exact: true })).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), click('Download report')])
+  const downloaded = JSON.parse(await readFile(await download.path(), 'utf8'))
+  assert.deepEqual(downloaded, sealed)
+  verifyDigest(downloaded.report, sealed.sha256)
+  const diagnosis = await page.request.post(backend + '/v1/diagnose', { data: journal })
+  assert.equal(diagnosis.status(), 200)
+  const plain = await diagnosis.json()
+  assert.equal(diagnosis.headers()['x-007x-revision'], expected.backend)
+  assert.equal(plain.requestId, diagnosis.headers()['x-request-id'])
+  assert.equal(plain.sha256, sealed.sha256)
+  assert.deepEqual(plain.report, sealed.report)
+  return { release, audit: { ...sealed, downloadedSha256: downloaded.sha256, diagnosisRequestId: plain.requestId },
+    walkthrough: { url, apiUrl, requestId, sha256, stages, submissions: result.submissions, receipt } }
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 try {
   const page = await browser.newPage({ reducedMotion: 'reduce', serviceWorkers: 'block' })
-  const walkthrough = await checkWalkthrough(page)
+  const health = await page.request.get(backend + '/health')
+  assert.equal(health.status(), 200)
+  const healthBody = await health.json()
+  assert.equal(healthBody.requestId, health.headers()['x-request-id'])
+  const { release, audit, walkthrough } = await checkWalkthrough(page, healthBody.release)
   const recovery = []
   for (const [id, expected] of Object.entries(cases)) recovery.push(await checkCase(page, id, expected))
   console.log(
@@ -130,11 +173,9 @@ try {
       {
         verifiedAtUtc: new Date().toISOString(),
         mode: 'simulation',
-        revisions: {
-          source: 'Git revisions supplied by the release operator',
-          frontend: values['frontend-revision'] ?? null,
-          backend: values['backend-revision'] ?? null,
-        },
+        release,
+        healthRequestId: healthBody.requestId,
+        audit,
         walkthrough,
         recovery,
       },

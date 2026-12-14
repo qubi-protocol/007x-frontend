@@ -14,7 +14,16 @@ jobs:
         with:
           node-version: '26'
           cache: npm
+      - name: Authenticate the GitHub signature before installation
+        run: node scripts/verify-release.mjs vendor release.lock.json
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: npm ci
+      - name: Match installed SDK files and loaded engine bytes to the signed release
+        run: node scripts/verify-release.mjs vendor release.lock.json --installed
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node --test scripts/check-release.test.mjs
       - run: npm run build
       - name: Select the browser for the production build
         shell: bash

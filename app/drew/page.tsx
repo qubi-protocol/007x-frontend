@@ -3,6 +3,7 @@ import { ArrowUpRight, ArrowDown } from 'lucide-react'
 import Brand from '../Brand'
 import Recovery from './Recovery'
 import Role from './Role'
+import Release from './Release'
 import styles from './case.module.css'
 
 export const metadata: Metadata = {
@@ -60,6 +61,7 @@ export default function Drew() {
           </div>
           <Role />
         </section>
+        <Release />
         <section className={styles.background} aria-label="Background and research">
           <div>
             <h2>From Solana to 0x</h2>
@@ -68,8 +70,8 @@ export default function Drew() {
               and CLI on Solana for delegated spending and safe retries. I applied those lessons to
               cross-chain transfers in 007X.
             </p>
-            <a href="https://github.com/veyro-real">
-              Explore Veyro <ArrowUpRight size={16} />
+            <a href="https://github.com/veyro-real/.github/blob/8f97e10afddb6210c2634938dcb7b6c75e70e281/profile/README.md">
+              Read the Veyro design <ArrowUpRight size={16} />
             </a>
           </div>
           <div>
@@ -89,7 +91,7 @@ export default function Drew() {
             </div>
           </div>
         </section>
-        <div className={styles.end}>007X · Independent simulation · No real funds or wallet required</div>
+        <div className={styles.end}>007X · Simulated recovery and a read-only historical transfer · No wallet required</div>
       </div>
     </main>
   )
