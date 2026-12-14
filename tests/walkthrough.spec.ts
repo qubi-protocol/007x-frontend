@@ -140,7 +140,19 @@ test('Drew compares each step, recovers locally after a mismatch and shows evide
   await expect(status).toContainText('1 submission')
   expect(requests).toBe(2)
 
-  await page.goto('/drew#role')
+  const role = page.getByRole('link', { name: 'See how my work fits the role', exact: true })
+  const checks = page.getByRole('link', { name: 'See all 7 verified engineering checks', exact: true })
+  await expect(checks).toBeVisible()
+  await expect(checks).toHaveAttribute(
+    'href',
+    'https://github.com/qubi-protocol/007x/blob/44d11bd39a84e1fa33c9e1e27783042402cef377/docs/release-review.md',
+  )
+  await expect(checks).toHaveAttribute('target', '_blank')
+  await role.focus()
+  await page.keyboard.press('Tab')
+  await expect(checks).toBeFocused()
+  await role.click()
+  await expect(page).toHaveURL(/\/drew#role$/)
   await expect(heading('How my work fits')).toBeVisible()
   await expect(heading('Build a trading API')).toBeVisible()
   for (const [category, title, previous] of [

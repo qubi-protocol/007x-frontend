@@ -36,9 +36,19 @@ export default function Drew() {
               </h1>
               <p>I built 007X to track a stalled transfer so the sender can avoid paying twice.</p>
               <div className={styles.byline}>30+ years building software · Rust & TypeScript</div>
-              <a className={styles.jump} href="#role">
-                See how my work fits the role <ArrowDown size={16} />
-              </a>
+              <div className={styles.jumps}>
+                <a className={styles.jump} href="#role">
+                  See how my work fits the role <ArrowDown size={16} aria-hidden="true" />
+                </a>
+                <a
+                  className={styles.jump}
+                  href="https://github.com/qubi-protocol/007x/blob/44d11bd39a84e1fa33c9e1e27783042402cef377/docs/release-review.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  See all 7 verified engineering checks <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              </div>
             </div>
             <Recovery />
           </div>

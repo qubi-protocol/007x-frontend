@@ -221,9 +221,19 @@
   font-weight: 700;
   font-size: 15px;
 }
+.jumps {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  margin-top: 10px;
+}
 .jump {
-  margin-top: 20px;
+  min-height: 44px;
+  text-wrap: balance;
   text-decoration: none;
+}
+.jump svg {
+  flex: none;
 }
 .jump:hover {
   text-decoration: underline;
@@ -404,9 +414,12 @@
   .bar {
     height: 58px;
   }
+  .jumps {
+    margin-top: 0;
+  }
   .jump {
     font-size: 14px;
-    margin-top: 9px;
+    min-height: 40px;
   }
   .intro {
     padding-top: 0;
