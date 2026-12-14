@@ -4,20 +4,64 @@
 
 [![Verify 007x-frontend](https://github.com/qubi-protocol/007x-frontend/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/qubi-protocol/007x-frontend/actions/workflows/verify.yml)
 
-**[Start a mission](https://007x-frontend.vercel.app/) · [Try the qubi audit](https://007x-frontend.vercel.app/#qubi) · [Explore the API](https://007x-backend.vercel.app/)**
+**[Take the guided tour](https://007x-frontend.vercel.app/#tour) · [Open the incident desk](https://007x-frontend.vercel.app/#incident) · [Start a mission](https://007x-frontend.vercel.app/) · [Explore the API](https://007x-backend.vercel.app/)**
 
 Your connection drops just after you send a transfer. Did the money arrive? In 007X, you can interrupt a simulated transfer, reload the page and follow the original transaction to its destination. All funds and transactions are fictional. No wallet, account or API key is needed.
 
 [![The Missing Million mission selector with a simulated transfer from Base to Arbitrum](docs/mission.jpg)](https://007x-frontend.vercel.app/)
 
-## Try it in a minute
+## Walk through a failed delivery
+
+The [incident desk](https://007x-frontend.vercel.app/#incident) opens on **Second Chance** at step 7. A transfer appears to have failed. Should the sender try again? Use the three step buttons to see what the tracker knew at each point.
+
+1. **Step 3.** The connection drops. **Submissions** shows 1. The tracker has no receipt yet, so the outcome is unknown.
+2. **Step 7.** Tracking has resumed. The call on Arbitrum ran out of gas, and a retry is already underway. Expand **Evidence** to see the event behind that diagnosis.
+3. **Step 8.** The receipt shows **250,000 USDC delivered on Arbitrum**. The submission count stays at 1. The evidence still points to step 7 because that event explains why the retry happened.
+4. Select **Audit report with qubi**. The browser sends only the simulated events through the selected step and their transfer identifiers. The server rebuilds the report, encrypts it, recovers the original bytes and checks that changing one encrypted byte causes rejection.
+5. Once **Report verified** appears, open **View audit evidence** to see the report’s digital fingerprint. Select **Download report** to save `007x-retry-step-8-report.json`. The file contains the readable report and audit result. The check covers the report and cannot establish that funds moved on a blockchain.
+
+### How the incident desk checks your report
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor You
+  participant Desk as Incident desk
+  participant Local as Browser SDK
+  participant API as Express API
+  participant Server as Server SDK
+  participant Qubi as qubi SDK
+  You->>Desk: Select a step
+  Desk->>Local: Investigate events through this step
+  Local-->>Desk: Diagnosis, timings and any receipt
+  Desk-->>You: Show evidence and next action
+  You->>Desk: Audit report with qubi
+  Desk->>Desk: Hash the local report
+  Desk->>API: POST /v1/incidents with the journal
+  API->>Server: Validate events and rebuild the report
+  Server-->>API: Report for the same step
+  API->>Qubi: Seal, audit, reopen and test a changed byte
+  Qubi-->>API: Audit result and batch digest
+  API-->>Desk: Rebuilt report, SHA-256 and audit result
+  alt Reports and digests match and audit passes
+    Desk-->>You: Report verified
+    You->>Desk: Download report
+    Desk-->>You: Plain JSON with audit evidence
+  else A check fails
+    Desk-->>You: Show the error and allow another attempt
+  end
+```
+
+The [qubi audit](https://007x-frontend.vercel.app/#qubi) checks a complete sample journal. The [archived qubi V14 public replay result](https://007x-frontend.vercel.app/#proof) comes from a separate [research experiment](https://github.com/qubi-protocol/protocol/tree/main/research/v14). Neither simulator audit generates a public proof.
+
+## Interrupt a transfer yourself
 
 1. Open **The Missing Million** and select **Start mission**.
 2. Press **Kill connection** while the transfer is in progress. This pauses the simulation’s status checks. Leave your device online.
 3. Refresh the page and select **Reconnect**. Look for **Delivered**, **1** submission and **0** duplicates.
 4. Select **Replay trace**. Move the slider back to the interruption and open **Inspect event evidence**. The receipt appears only once the transfer has settled.
 
-For a second experiment, open [**qubi audit**](https://007x-frontend.vercel.app/#qubi) and choose **Run qubi audit**. The server encrypts a sample journal, recovers the original bytes and tests whether changing one encrypted byte causes rejection.
+Move the slider to the final event and select **Run qubi audit** to check the event journal from your own simulation.
 
 ## Three outcomes to investigate
 
@@ -40,11 +84,11 @@ flowchart TB
     Pick["Select a mission"]
     Start["Start a transfer"]
     Controls["Advance, disconnect or reconnect"]
+    Desk["Incident desk · Choose scenario and step"]
     Start --> Controls
-    EVM["Decode sample ERC-20 approval"]
-    Scope["Compare allowance and calculate gas"]
+    EVM["Check sample ERC-20 allowance and gas"]
     Pick --> Start
-    Start -.->|Separate example| EVM --> Scope
+    Start -.->|Separate example| EVM
   end
 
   subgraph SDK["2 · TypeScript SDK in the browser"]
@@ -64,7 +108,7 @@ flowchart TB
     Journal -->|Save| Saved
     Saved -->|Reload| Restore
   end
-  APP -->|Mission events| SDK
+  APP -->|Mission events or built-in replay| SDK
 
   subgraph RUST["3 · Local evaluation and React rendering"]
     direction TB
@@ -75,21 +119,23 @@ flowchart TB
     Done["Delivered or refunded"]
     Receipt["SDK reads settled asset, chain and amount"]
     View["Update map, counters and event details"]
+    Incident["Report cause, evidence, timings and next action"]
     Check --> Decision
     Decision --> Offline --> View
     Decision --> Pending --> View
     Decision --> Done --> Receipt --> View
+    Decision --> Incident
   end
   SDK -->|Events through selected step| RUST
 
   subgraph VERIFY["4 · Browser journal checks"]
     direction LR
     Sample["Built-in replay from the qubi dialog"]
-    Canonical["Rebuild and serialize the complete journal"]
+    Canonical["Serialize compact journal or incident report"]
     Hash["Compute SHA-256 locally"]
     Sample --> Canonical --> Hash
   end
-  RUST -->|Completed run| VERIFY
+  RUST -->|Completed run or selected incident step| VERIFY
 
   subgraph API["5 · Express service on Node.js 26"]
     direction LR
@@ -103,10 +149,15 @@ flowchart TB
     subgraph PROTECT["qubi · on demand"]
       direction TB
       Audit["POST /v1/qubi"]
+      Investigate["POST /v1/incidents"]
+      Rebuild["Rebuild report from observed events"]
       Limit["Validate journal and check audit budget"]
       Approve["Sign inventory with ML-DSA-65"]
       Seal["Seal for the ML-KEM-768 recipient"]
-      Audit --> Limit --> Approve --> Seal
+      Audit --> Limit
+      Investigate --> Limit
+      Limit -->|Incident| Rebuild --> Approve
+      Limit -->|Journal| Approve --> Seal
     end
     subgraph CHALLENGE["qubi · verification"]
       direction TB
@@ -118,15 +169,17 @@ flowchart TB
     end
     CHECKS ~~~ PROTECT --> CHALLENGE
   end
-  VERIFY -->|Compare or audit| API
+  VERIFY -->|Send journal only| API
 
   subgraph REVIEW["6 · Browser comparison"]
     direction TB
     Verify["Match local decision, receipt and digest"]
-    Confirm["Check journal digest and audit results"]
+    Confirm["Check journal or report digest and audit results"]
+    Download["Download verified incident report as JSON"]
     Display["Show check details or a retry option"]
     Verify --> Display
     Confirm --> Display
+    Confirm -->|Matching incident report| Download
   end
   API -->|Replay or audit result| REVIEW
 
@@ -138,8 +191,8 @@ flowchart TB
   classDef action fill:#332439,stroke:#ed8eb6,color:#fff0f8
   classDef outcome fill:#12332e,stroke:#62c9b2,color:#e2fff6
   class Saved,Journal,Cursor,Receipt,Canonical,Hash evidence
-  class Pick,Controls,Decision,Inspect,Audit action
-  class Done,Report,Result,Display outcome
+  class Pick,Controls,Desk,Decision,Inspect,Audit,Investigate action
+  class Done,Report,Result,Display,Incident,Download outcome
 ```
 
 ### Follow one recovery
@@ -148,6 +201,7 @@ The journal identifies a transfer with `originChain`, `originTxHash` and `quoteI
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor User
   participant App as Browser
   participant Store as Local storage
@@ -192,6 +246,8 @@ Compare [event 3](https://007x-backend.vercel.app/v1/replay/million?step=3) with
 
 ## Verify an exported run
 
+**Export journal** saves the events from a mission. **Download report** in the [incident desk](app/Incident.tsx) saves a larger file containing the journal, diagnosis, metrics, decision, receipt and audit evidence. The [incident endpoint](https://github.com/qubi-protocol/007x-backend/blob/main/src/index.ts) accepts only the journal. Its SHA-256 digest covers the compact UTF-8 JSON of the rebuilt `report` object, excluding the request ID and audit result.
+
 The browser automatically compares a completed simulation with the server replay. To repeat that check from the directory containing your exported `journal.json`, run the following command.
 
 ```sh
@@ -202,6 +258,38 @@ curl -fsS https://007x-backend.vercel.app/v1/inspect \
 - **Replay.** The [browser verifier](app/Verify.tsx) compares the decision, receipt and SHA-256 digest of the reconstructed, compact journal. Use the [OpenAPI schema](https://007x-backend.vercel.app/openapi.json) or inspect the same file with the [CLI and MCP tools](https://github.com/qubi-protocol/007x/blob/main/docs/tools.md). The local mission still works if the service is unavailable.
 - **qubi.** The [server audit](https://github.com/qubi-protocol/007x-backend/blob/main/src/qubi.ts) uses the [qubi research SDK](https://www.npmjs.com/package/@qubi-protocol/sdk/v/0.1.2) with ML-DSA-65 owner signatures and ML-KEM-768 recipient key encapsulation. The server receives the validated simulation in plaintext over HTTPS and generates fresh keys per request. The journal digest stays the same across audits. The encrypted batch digest changes. This local witness audit establishes no public zero-knowledge proof or on-chain settlement.
 - **EVM evidence.** Expand [EVM evidence](app/EvmEvidence.tsx) beneath the journal. Compare an exact [ERC-20 approval](https://eips.ethereum.org/EIPS/eip-20) with an allowance one base unit above the limit. A separate synthetic receipt illustrates `gasUsed × effectiveGasPrice` for L2 execution, excluding [other Base fees](https://docs.base.org/base-chain/network-information/network-fees).
+
+## How qubi public proof replay works
+
+The [live audit](https://007x-frontend.vercel.app/#incident) calls the SDK in Express. The [public replay](https://007x-frontend.vercel.app/#proof) displays a separate result produced by [the pinned native verification script](scripts/replay-proof.mjs). Run <code>node scripts/replay-proof.mjs</code> from the frontend checkout with Node 26, Git, Rust and Cargo. See [the reproduction guide](https://github.com/qubi-protocol/007x/blob/main/docs/proof.md) for the scope and assumptions.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Reader as Reviewer
+    participant Runner as Replay script
+    participant Archive as Public V14 files
+    participant Host as TypeScript host
+    participant Rust as RISC Zero verifier
+    Reader->>Runner: Reproduce the public replay
+    Runner->>Archive: Check pinned revision and file hashes
+    Archive-->>Runner: Public inputs, guest program and receipts
+    Runner->>Host: Reconstruct the two statements
+    Host->>Rust: Prepare pinned ML-KEM public key
+    Rust-->>Host: Public preprocessing
+    loop Generic and grouped receipts
+        Host->>Host: Check enrollment and owner approval
+        Host->>Rust: Compare receipt with delivery journal
+        alt Original statement
+            Rust->>Rust: Verify pinned guest and proof
+            Rust-->>Host: Accept
+        else Alternate statement
+            Rust-->>Host: Reject journal mismatch
+        end
+    end
+    Host-->>Runner: Two acceptances and two rejections
+    Runner-->>Reader: Compare with published replay record
+```
 
 ## Run locally
 

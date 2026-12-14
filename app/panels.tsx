@@ -12,8 +12,19 @@ import {
 } from 'lucide-react'
 import { inspect, replay, type Scenario } from '@qubi-protocol/007x'
 import Verify from './Verify'
+import Incident from './Incident'
+import Proof from './Proof'
+import Tour from './Tour'
 
-export type Panel = 'Protocol' | 'SDK & CLI' | 'Console' | 'Mission brief' | 'qubi audit'
+export type Panel =
+  | 'Protocol'
+  | 'SDK & CLI'
+  | 'Console'
+  | 'Mission brief'
+  | 'qubi audit'
+  | 'Incident desk'
+  | 'Public proof'
+  | 'Guided tour'
 const guide =
   'https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery'
 export const api = process.env.NEXT_PUBLIC_API_URL || 'https://007x-backend.vercel.app'
@@ -127,6 +138,9 @@ function Audit({ scenario }: { scenario: Scenario }) {
         proof.
       </p>
       <p className="links">
+        <a href="#proof">
+          Public proof replay <ExternalLink />
+        </a>
         <a
           href="https://github.com/qubi-protocol/007x-backend/blob/main/src/qubi.ts"
           target="_blank"
@@ -291,7 +305,7 @@ export function Drawer({
   return (
     <dialog
       aria-label={panel}
-      className="drawer"
+      className={panel === 'Guided tour' ? 'drawer tourDrawer' : 'drawer'}
       ref={ref}
       onCancel={close}
       onClick={(e) => {
@@ -302,10 +316,16 @@ export function Drawer({
         <button aria-label="Close" className="circle close" onClick={close}>
           <X size={20} />
         </button>
-        <div className="kicker">007X / Recovery lab</div>
+        <div className="kicker">007X / {panel === 'Guided tour' ? 'API Products' : 'Recovery lab'}</div>
         <h2>{panel}</h2>
         {panel === 'Protocol' ? (
           <Protocol />
+        ) : panel === 'Guided tour' ? (
+          <Tour finish={close} />
+        ) : panel === 'Public proof' ? (
+          <Proof />
+        ) : panel === 'Incident desk' ? (
+          <Incident />
         ) : panel === 'qubi audit' ? (
           <Audit scenario={scenario} />
         ) : panel === 'SDK & CLI' ? (

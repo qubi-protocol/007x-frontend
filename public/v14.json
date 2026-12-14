@@ -1,0 +1,17 @@
+{
+  "revision": "1dfb060e777ef41011745008b9a9222dc17c20a6",
+  "imageId": "92dda4eb733a5a76f12ba0b73d9283181991eb5343fb4998097b9c9b15d1df29",
+  "parameters": "845fdbd075885618df947dbd97d955440b1eb3b06cdd7146f1b87deed50a2023",
+  "generic": {
+    "accepted_primary": true,
+    "rejected_alternate": true,
+    "proofBytes": 3051165,
+    "sha256": "68ea371f4e672d10f3dbcf0da89139f4a808e350a530a49fd8d83f82ab3ab0a5"
+  },
+  "grouped": {
+    "accepted_primary": true,
+    "rejected_alternate": true,
+    "proofBytes": 3051165,
+    "sha256": "a292fabf23a0bd49663208cf494905583b9ec07f09367bd56e36c66fffe72a71"
+  }
+}

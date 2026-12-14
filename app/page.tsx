@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
+  Activity,
   Check,
   ChevronLeft,
   ChevronRight,
   ChevronsRight,
   CircleHelp,
-  FileText,
+  Compass,
   Grid2X2,
   Play,
   SquareTerminal,
@@ -32,6 +33,13 @@ const goals = [
 ]
 const taglines = ['Connection loss', 'Bridge refund', 'Destination retry']
 const key = '007x-run-1'
+function linkedPanel(): Panel | null {
+  if (location.hash === '#incident') return 'Incident desk'
+  if (location.hash === '#qubi') return 'qubi audit'
+  if (location.hash === '#proof') return 'Public proof'
+  if (location.hash === '#tour') return 'Guided tour'
+  return null
+}
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export default function Home() {
@@ -45,7 +53,7 @@ export default function Home() {
   const [done, setDone] = useState<string[]>([])
   const selected = scenarios[active]
   function closePanel() {
-    if (window.location.hash === '#qubi') {
+    if (linkedPanel()) {
       history.replaceState(history.state, '', location.pathname + location.search)
     }
     setPanel(null)
@@ -78,17 +86,22 @@ export default function Home() {
     setSound(!sound)
   }
   useEffect(() => {
-    function syncAudit() {
-      if (window.location.hash === '#qubi') {
+    function syncPanel() {
+      const linked = linkedPanel()
+      if (linked) {
         showIntro(false)
-        setPanel('qubi audit')
+        setPanel(linked)
       } else {
-        setPanel((current) => (current === 'qubi audit' ? null : current))
+        setPanel((current) =>
+          current && ['qubi audit', 'Incident desk', 'Guided tour', 'Public proof'].includes(current)
+            ? null
+            : current,
+        )
       }
     }
-    syncAudit()
-    window.addEventListener('hashchange', syncAudit)
-    return () => window.removeEventListener('hashchange', syncAudit)
+    syncPanel()
+    window.addEventListener('hashchange', syncPanel)
+    return () => window.removeEventListener('hashchange', syncPanel)
   }, [])
   useEffect(() => {
     try {
@@ -101,7 +114,7 @@ export default function Home() {
       setDone(scenarios.filter((s) => localStorage.getItem('007x-done-' + s.id) === '1').map((s) => s.id))
       if (
         !stored &&
-        window.location.hash !== '#qubi' &&
+        !linkedPanel() &&
         !sessionStorage.getItem('007x-intro') &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches
       ) {
@@ -196,7 +209,18 @@ export default function Home() {
                 Missions
               </button>
               <button onClick={() => setPanel('Protocol')}>Protocol</button>
-              <button onClick={() => setPanel('SDK & CLI')}>SDK & CLI</button>
+              <button aria-label="SDK & CLI" onClick={() => setPanel('SDK & CLI')}>
+                SDK<span className="cliLabel"> & CLI</span>
+              </button>
+              <button
+                className="incidentLink"
+                aria-label="Incident desk"
+                title="Investigate a stuck transfer"
+                onClick={() => setPanel('Incident desk')}
+              >
+                <Activity size={17} aria-hidden="true" />
+                <span>Incidents</span>
+              </button>
               <button className="qubi" onClick={() => setPanel('qubi audit')}>
                 qubi
               </button>
@@ -223,12 +247,17 @@ export default function Home() {
         ) : (
           <main className="frame landing">
             <section className="hero" key={selected.id}>
-              <div className="kicker">
+              <button
+                className="kicker missionInfo"
+                aria-label="Mission brief"
+                onClick={() => setPanel('Mission brief')}
+              >
                 <i className="slashes" />
                 Mission {pad(active + 1)}
                 <span className="line" />
                 <span>{taglines[active]}</span>
-              </div>
+                <CircleHelp size={15} />
+              </button>
               <h1>
                 <span>{titles[active][0]}</span> <em>{titles[active][1]}</em>
               </h1>
@@ -244,9 +273,9 @@ export default function Home() {
                 <button className="primary" onClick={start}>
                   <Play fill="currentColor" size={17} /> Start mission
                 </button>
-                <button className="ghost" onClick={() => setPanel('Mission brief')}>
-                  <FileText size={17} />
-                  Mission brief
+                <button className="ghost" onClick={() => setPanel('Guided tour')}>
+                  <Compass size={18} />
+                  Guided tour
                 </button>
               </div>
             </section>

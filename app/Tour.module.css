@@ -1,0 +1,196 @@
+.tour {
+  outline: none;
+  color: #fdf9ff;
+  min-width: 0;
+}
+.tour h3 {
+  font-size: clamp(21px, 3vw, 27px);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.tour p {
+  font-size: 15px;
+}
+.tour nav.chapters {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.chapters button {
+  color: #b7accc;
+  border-top: 3px solid #483853;
+  text-align: left;
+  font: 500 12px/1.4 var(--mono);
+  padding: 9px 0;
+}
+.chapters button[aria-current],
+.chapters button:hover {
+  border-color: #ff6596;
+  color: #fff;
+}
+.controls,
+.controls button,
+.track b,
+.tour .continue,
+.references a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.controls {
+  margin: 10px 0 22px;
+  justify-content: space-between;
+  font: 500 12px/1.25 var(--mono);
+  color: #c1b5ce;
+}
+.controls button,
+.tour .continue,
+.track button {
+  border: 1px solid #ffffff38;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 9px 13px;
+  color: white;
+  font: 650 14px/1.4 var(--font);
+}
+.controls button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.controls button:last-child,
+.tour .continue {
+  background: #ff85a6;
+  color: #211022;
+  border-color: transparent;
+}
+.tour .continue {
+  width: 100%;
+  margin-top: 24px;
+  justify-content: center;
+}
+.controls button:hover:not(:disabled),
+.track button:hover,
+.tour .continue:hover {
+  filter: brightness(1.14);
+  border-color: #ffb5ce;
+}
+.art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: clamp(16px, 4vw, 30px);
+  display: flex;
+  flex-direction: column;
+  min-height: 170px;
+  justify-content: end;
+  gap: 6px;
+  background: #130920;
+}
+.art img,
+.art:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.art:after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(5deg, #14091ff2 2%, #23133708 95%);
+}
+.art strong {
+  font: 400 clamp(32px, 5vw, 46px)/1.14 var(--display);
+  transform: skew(-6deg);
+}
+.art span,
+.track code {
+  font: 500 12px/1.4 var(--mono);
+}
+.art span {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.track,
+.diagram,
+.tour pre {
+  background: #100c19;
+  border: 1px solid #ffffff21;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+}
+.track {
+  display: grid;
+  gap: 12px;
+  color: #ddd6ec;
+  line-height: 1.45;
+  font-size: 15px;
+}
+.track b,
+.references a {
+  color: #68ebd2;
+}
+.track code {
+  color: #e0d0f4;
+  overflow-wrap: anywhere;
+}
+.track button {
+  background: #382437;
+  width: fit-content;
+}
+.diagram summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.tour .diagram a {
+  display: block;
+  color: #7ae5d6;
+  font-size: 14px;
+}
+.diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 15px 0 10px;
+  border-radius: 8px;
+}
+.tour .references a {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #ffffff27;
+  padding: 12px 0;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.tour pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #f0dcff;
+  font: 500 13px/1.75 var(--mono);
+}
+@media (max-width: 490px) {
+  .chapters button {
+    font-size: 10px;
+  }
+  .tour nav.chapters {
+    gap: 3px;
+  }
+  .controls {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .controls button {
+    padding: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .art {
+    min-height: 140px;
+  }
+  .tour p {
+    font-size: 14px;
+  }
+}
