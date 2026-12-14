@@ -1,0 +1,448 @@
+.page {
+  --aqua: #69efd4;
+  --sunset: linear-gradient(110deg, #ffb27f 2%, #ff6e9f 89%);
+  min-height: 100svh;
+  padding-bottom: 64px;
+  background:
+    linear-gradient(to bottom, #140f2585, #0d0a1645 120px, #0d0a16 540px),
+    linear-gradient(92deg, #10091de8, #2713373b 85%),
+    url('/refund.webp') center 38% / cover no-repeat;
+}
+.wrap {
+  width: min(88%, 1080px);
+  margin: auto;
+}
+.bar,
+.bar a,
+.kicker,
+.ticket,
+.list button,
+.reference,
+.reference button,
+.facts,
+.controls,
+.controls a,
+.controls button,
+.wait button,
+.action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bar,
+.ticket,
+.controls {
+  justify-content: space-between;
+}
+.bar {
+  height: 74px;
+  border-bottom: 1px solid var(--line);
+}
+.bar a,
+.controls a {
+  color: var(--white);
+  font-weight: 650;
+  font-size: 14px;
+  text-decoration: none;
+}
+.controls a {
+  color: #ded5e8;
+  min-height: 42px;
+  text-decoration: underline;
+}
+.bar a:hover,
+.controls a:hover,
+.details summary:hover {
+  color: var(--aqua);
+}
+.intro {
+  padding: clamp(28px, 4.5vh, 55px) 0 32px;
+  text-shadow: 0 2px 18px #150728;
+}
+.kicker,
+.ticket span,
+.list button span {
+  font: 500 12px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.kicker {
+  color: #ffe3ea;
+}
+.kicker i {
+  width: 20px;
+  height: 12px;
+  transform: skew(-17deg);
+  background: repeating-linear-gradient(90deg, #ff6895 0 4px, transparent 4px 7px);
+}
+.intro h1 {
+  font: 400 clamp(58px, 6vw, 90px)/1.13 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -0.018em;
+  transform: skew(-7deg);
+  transform-origin: bottom left;
+  margin: 9px 0 11px;
+}
+.intro h1 span {
+  color: #ff8790;
+  background: var(--sunset);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+.intro p {
+  color: #efe6f5;
+  font-size: 17px;
+  font-weight: 600;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(265px, 32%) minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+.list,
+.panel,
+.wait {
+  border: 1px solid #ffffff36;
+  background: linear-gradient(150deg, #241930f7, #100e1bfc);
+  border-radius: 20px;
+  box-shadow: 0 20px 60px #0a051848;
+}
+.list {
+  padding: 10px;
+}
+.list button {
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  font-weight: 650;
+  gap: 14px;
+  color: #e3ddee;
+  border-radius: 10px;
+  padding: 7px 13px;
+  letter-spacing: -0.02em;
+}
+.list button svg {
+  margin-left: auto;
+  opacity: 0.45;
+}
+.list button span {
+  color: #baaaca;
+}
+.list button:hover {
+  background: #ffffff0d;
+}
+.list button[aria-pressed='true'] {
+  background: var(--sunset);
+  color: #1a0b18;
+}
+.list button[aria-pressed='true'] span,
+.list button[aria-pressed='true'] svg {
+  color: inherit;
+  opacity: 1;
+}
+.picker {
+  display: none;
+}
+.panel {
+  padding: clamp(23px, 3vw, 34px);
+  min-height: 502px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ticket {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 17px;
+}
+.ticket h2 {
+  font-size: clamp(25px, 2.4vw, 33px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+.ticket span {
+  color: #d4c3e2;
+  flex: none;
+}
+.finding {
+  --tone: #ffd49a;
+  padding: 19px 0;
+}
+.finding[data-action='support'] {
+  --tone: #ff97b3;
+}
+.finding[data-action='done'] {
+  --tone: var(--aqua);
+}
+.action {
+  color: var(--tone);
+  font-size: 15px;
+  font-weight: 700;
+}
+.message {
+  margin: 7px 0 17px;
+  font-size: clamp(20px, 1.7vw, 24px);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.028em;
+}
+.reference,
+.receipt {
+  background: #0b081581;
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+.reference {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.reference span,
+.receipt span {
+  color: #cec3db;
+  font-size: 14px;
+}
+.reference code,
+.receipt code {
+  display: block;
+  user-select: all;
+  font-size: 14px;
+}
+.reference button {
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid #ff95bb7d;
+  color: #ffb2cd;
+  font-size: 14px;
+  font-weight: 700;
+}
+.reference button:hover {
+  background: #ff95bb16;
+}
+.reference small {
+  flex-basis: 100%;
+}
+.facts {
+  flex-wrap: wrap;
+  gap: 4px 0;
+  color: #e0d5ef;
+  font-size: 14px;
+  font-weight: 600;
+}
+.facts span + span::before {
+  content: '·';
+  padding: 0 8px;
+  color: var(--tone);
+}
+.receipt {
+  display: grid;
+  gap: 3px;
+  margin-top: 10px;
+}
+.receipt strong {
+  color: var(--aqua);
+}
+.receipt code {
+  color: #c3b6d7;
+  font-size: 12px;
+}
+.finding h3 {
+  margin: 21px 0 4px;
+  font-size: 16px;
+}
+.evidence {
+  color: #d6cde2;
+  font-size: 15px;
+}
+.details {
+  margin-top: 9px;
+  color: #d5c9df;
+  font-size: 14px;
+}
+.details summary {
+  width: fit-content;
+  cursor: pointer;
+  padding: 8px 0;
+}
+.details dl {
+  font: 500 12px/1.55 var(--mono);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 16px;
+  margin: 6px 0 12px;
+}
+.details dt {
+  color: #b7a8ca;
+}
+.details dd {
+  margin: 0;
+}
+.controls {
+  margin-top: auto;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.controls button,
+.wait button {
+  border-radius: 10px;
+  background: var(--sunset);
+  color: #1a0b18;
+  font-weight: 700;
+  min-height: 46px;
+  padding: 0 21px;
+}
+.controls button:hover,
+.wait button:hover {
+  filter: brightness(1.1);
+}
+.wait {
+  padding: 28px;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.panel .wait {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: #ffcfb3;
+  padding: 24px 0;
+}
+
+@media (max-width: 800px) {
+  .page {
+    padding-bottom: 28px;
+    background:
+      linear-gradient(to bottom, #10091bc2, #10091b93 125px, #0d0a16 410px),
+      url('/refund.webp') 64% top / auto 420px no-repeat,
+      #0d0a16;
+  }
+  .wrap {
+    width: min(91%, 595px);
+  }
+  .bar {
+    height: 56px;
+  }
+  .bar a {
+    font-size: 13px;
+  }
+  .intro {
+    padding: 21px 0;
+  }
+  .intro h1 {
+    font-size: clamp(37px, 10.9vw, 61px);
+    margin: 7px 0;
+  }
+  .intro p {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .kicker,
+  .ticket span {
+    font-size: 10px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .list {
+    display: none;
+  }
+  .picker {
+    display: grid;
+    align-items: center;
+    position: relative;
+  }
+  .picker select {
+    appearance: none;
+    width: 100%;
+    min-height: 45px;
+    padding: 0 42px 0 14px;
+    border: 1px solid #ff98b7a6;
+    border-radius: 11px;
+    background: #211729f7;
+    color: #ffafc8;
+    font: 650 16px/1.3 var(--font);
+    cursor: pointer;
+  }
+  .picker select:focus-visible,
+  .details summary:focus-visible {
+    outline: 3px solid #fff494;
+    outline-offset: 3px;
+  }
+  .picker svg {
+    position: absolute;
+    right: 14px;
+    pointer-events: none;
+    color: #ffafc8;
+  }
+  .panel {
+    min-height: 0;
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .ticket {
+    padding-bottom: 13px;
+  }
+  .ticket h2 {
+    font-size: clamp(19px, 5.9vw, 25px);
+  }
+  .ticket span {
+    letter-spacing: 0.04em;
+  }
+  .finding {
+    padding: 13px 0 10px;
+  }
+  .message {
+    margin: 5px 0 13px;
+    font-size: 18px;
+  }
+  .reference {
+    padding: 10px 12px;
+    margin-bottom: 13px;
+  }
+  .reference span,
+  .receipt span {
+    font-size: 12px;
+  }
+  .reference code {
+    font-size: 13px;
+  }
+  .reference button {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .facts {
+    font-size: 12px;
+  }
+  .facts span + span::before {
+    padding: 0 5px;
+  }
+  .finding h3 {
+    margin-top: 13px;
+    font-size: 15px;
+  }
+  .evidence {
+    font-size: 14px;
+  }
+  .details {
+    margin-top: 4px;
+  }
+  .controls {
+    padding-top: 12px;
+  }
+  .controls button {
+    min-height: 44px;
+    padding: 0 15px;
+    font-size: 15px;
+  }
+  .controls a {
+    font-size: 13px;
+    gap: 4px;
+  }
+}

@@ -19,7 +19,8 @@ const journey = [
     step: 7,
     Icon: RefreshCw,
     action: 'Check retry',
-    detail: 'No. Base confirmed your payment. The last step hit its limit. 0x is trying it again.',
+    detail:
+      'No. The Stargate call on Arbitrum ran out of gas. 0x is retrying it. No new signature is needed.',
   },
   {
     step: 8,

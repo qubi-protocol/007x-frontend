@@ -54,6 +54,9 @@ export default function Drew() {
             <a href="/#tour">
               Take the full tour <ArrowUpRight size={16} />
             </a>
+            <a className={styles.failure} href="/recovery">
+              What if recovery fails? <ArrowUpRight size={16} />
+            </a>
           </div>
           <Role />
         </section>

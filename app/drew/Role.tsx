@@ -61,6 +61,7 @@ const groups: { name: string; examples: Example[] }[] = [
         text: 'The wallet went offline first. The delay came later, when the call on Arbitrum ran out of gas. I kept that cause in the report even after delivery.',
         demo: 'incident',
         links: [
+          ['See a permanent failure', '/recovery'],
           ['Investigate the events', '/#incident'],
           ['Compare chain receipts', docs + 'sdk.md#optional-server-side-observations'],
         ],
@@ -155,9 +156,10 @@ const groups: { name: string; examples: Example[] }[] = [
     examples: [
       {
         title: 'Cross-chain transfers',
-        text: 'I modeled delivery on Arbitrum, a retry after a gas failure and a refund on Base. The SDK also offers read-only checks against a 0x status and an origin chain receipt with operator credentials.',
+        text: 'I modeled delivery on Arbitrum, a retry after a gas failure and a refund on Base. The SDK checks the bridge step against the intended destination. It can compare the token, recipient and amount with a destination receipt through a separate RPC connection.',
         demo: 'refund',
         links: [
+          ['Check destination evidence', '/recovery?case=destination'],
           ['Try the three missions', '/'],
           ['Read-only checks', docs + 'sdk.md#optional-server-side-observations'],
         ],

@@ -533,3 +533,9 @@
     margin: 6px 0;
   }
 }
+
+.work a.failure {
+  display: flex;
+  width: fit-content;
+  margin-top: 12px;
+}

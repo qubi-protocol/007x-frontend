@@ -54,6 +54,16 @@ Your connection drops just after you send a transfer. Did the money arrive? In 0
 
 [![The Missing Million mission selector with a simulated transfer from Base to Arbitrum](docs/mission.jpg)](https://007x-frontend.vercel.app/)
 
+## If the retry fails
+
+[Open the recovery desk](https://007x-frontend.vercel.app/recovery). Start with a permanent failure. Copy the 0x reference, open **API details**, and compare the provider reference with the separate request ID. Switch to [xBridge](https://007x-frontend.vercel.app/recovery?case=xbridge) to see why support can also be the right choice while an outcome is still open.
+
+The [ten examples](app/recovery/cases.ts) all use simulations. The [browser tests](tests/recovery.spec.ts) cover stale responses, invalid results and support handoffs. Run the following from a frontend checkout with Playwright Chromium installed. The [release check](scripts/check-recovery.mjs) reads the deployed API responses through the real browser, verifies their digests, and compares the wallet text and original two-click flow. It accepts optional operator-supplied Git revisions as context.
+
+```sh
+node scripts/check-recovery.mjs
+```
+
 ## Walk through a failed delivery
 
 The [incident desk](https://007x-frontend.vercel.app/#incident) opens on **Second Chance** at step 7. A transfer appears to have failed. Should the sender try again? Use the three step buttons to see what the tracker knew at each point.
