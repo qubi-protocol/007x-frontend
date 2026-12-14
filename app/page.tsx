@@ -37,7 +37,7 @@ function linkedPanel(): Panel | null {
   if (location.hash === '#incident') return 'Incident desk'
   if (location.hash === '#qubi') return 'qubi audit'
   if (location.hash === '#proof') return 'Public proof'
-  if (location.hash === '#tour') return 'Guided tour'
+  if (location.hash === '#tour' || location.hash === '#approval') return 'Guided tour'
   return null
 }
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -194,9 +194,9 @@ export default function Home() {
         </div>
         <header>
           <div className="frame header">
-            <div className="identity">
+            <a className="identity" href="/drew" aria-label="Drew Raines, API Products case study">
               <Brand />
-            </div>
+            </a>
             <nav aria-label="Main">
               <button
                 className="current"
@@ -247,6 +247,9 @@ export default function Home() {
         ) : (
           <main className="frame landing">
             <section className="hero" key={selected.id}>
+              <a className="makerLink" href="/drew">
+                Built by Drew Raines <span>· Two-click demo</span> <ArrowRight size={15} />
+              </a>
               <button
                 className="kicker missionInfo"
                 aria-label="Mission brief"

@@ -310,6 +310,7 @@
   margin-bottom: 0;
 }
 
+.audit .note,
 .desk .audit .note {
   margin-top: 10px;
   font-size: 13px;

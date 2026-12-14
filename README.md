@@ -4,6 +4,50 @@
 
 [![Verify 007x-frontend](https://github.com/qubi-protocol/007x-frontend/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/qubi-protocol/007x-frontend/actions/workflows/verify.yml)
 
+[**Try Drew Raines’s two-click walkthrough**](https://007x-frontend.vercel.app/drew) · [Match the work to API Products](https://007x-frontend.vercel.app/drew#role) · [Read the design review](https://github.com/qubi-protocol/007x/blob/main/docs/design-review.md)
+
+Select **Reconnect**. The original transfer went through on Base, but the final step on Arbitrum ran out of gas. Select **Check retry**. The receipt shows 250,000 simulated USDC delivered with one submission. The wallet only resumes tracking. The simulation models 0x retrying the destination call.
+
+Choose **Check with API** to compare that step with the server. After delivery, choose **Audit report with qubi** to see whether the server detects a one-byte change to the encrypted copy.
+
+Under **How my work fits**, choose a section of the role and open a requirement. Try **Build a trading API** for a live request, **Investigate a stuck transfer** for the event history, or **Understand EVM approvals and gas** for a clickable spending limit. The timing example measures one browser check. The bridge rollout and shared quota are proposals.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You
+    participant App as Wallet demo
+    participant SDK as Recovery rules
+    participant API as Express API
+    participant Q as qubi SDK
+    You->>App: Reconnect
+    App->>SDK: Follow the saved tracking number
+    SDK-->>App: Last step ran out of gas
+    App-->>You: 0x is retrying delivery
+    You->>App: Check retry
+    App->>SDK: Read the next saved event
+    SDK-->>App: Delivered with one submission
+    App-->>You: Show the simulated receipt
+    opt Check with API at any step
+        You->>App: Compare this step
+        App->>API: Send events seen so far
+        API-->>App: Return the server replay
+        alt Same result
+            App-->>You: Confirm the match
+        else Different result
+            App-->>You: Warn and keep the local result
+        end
+    end
+    opt Audit after delivery
+        You->>App: Check the report
+        App->>API: Rebuild from simulated events
+        API->>Q: Test the original and a changed copy
+        Q-->>API: Original opens and the change fails
+        API-->>App: Return the report and audit
+        App-->>You: Enable download after verification
+    end
+```
+
 **[Take the guided tour](https://007x-frontend.vercel.app/#tour) · [Open the incident desk](https://007x-frontend.vercel.app/#incident) · [Start a mission](https://007x-frontend.vercel.app/) · [Explore the API](https://007x-backend.vercel.app/)**
 
 Your connection drops just after you send a transfer. Did the money arrive? In 007X, you can interrupt a simulated transfer, reload the page and follow the original transaction to its destination. All funds and transactions are fictional. No wallet, account or API key is needed.

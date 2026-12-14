@@ -34,12 +34,15 @@ type Audited = {
 }
 
 type AuditState =
-  { phase: 'idle' | 'pending' } | { phase: 'error'; message: string } | { phase: 'verified'; data: Audited }
+  | { phase: 'idle' | 'pending' }
+  | { phase: 'error'; message: string }
+  | { phase: 'verified'; data: Audited }
 
 class AuditError extends Error {}
 
 async function auditReport(report: Report, signal: AbortSignal): Promise<Audited> {
-  if (!globalThis.crypto?.subtle) throw new AuditError('Open over HTTPS or localhost to verify the report.')
+  if (!globalThis.crypto?.subtle)
+    throw new AuditError('Open over HTTPS or localhost to verify the report.')
   const compact = JSON.stringify(report)
   const bytes = new TextEncoder().encode(compact)
   const hash = await crypto.subtle.digest('SHA-256', bytes)
@@ -94,7 +97,7 @@ function download(data: Audited) {
   window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
-function Audit({ report }: { report: Report }) {
+export function IncidentAudit({ report, simple = false }: { report: Report; simple?: boolean }) {
   const [state, setState] = useState<AuditState>({ phase: 'idle' })
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [])
@@ -144,10 +147,14 @@ function Audit({ report }: { report: Report }) {
             <strong className={styles.success}>
               <CheckCircle2 size={18} aria-hidden="true" /> Report verified
             </strong>
-            <p>
-              The server matched the local report and its SHA-256 digest. qubi recovered all{' '}
-              {result.audit.plaintextBytes} bytes and rejected a one-byte change.
-            </p>
+            {simple ? (
+              <p>Original accepted. Changed copy rejected.</p>
+            ) : (
+              <p>
+                The server matched the local report and its SHA-256 digest. qubi recovered all{' '}
+                {result.audit.plaintextBytes} bytes and rejected a one-byte change.
+              </p>
+            )}
             <details className={styles.proof}>
               <summary>View audit evidence</summary>
               <dl>
@@ -185,7 +192,9 @@ function Audit({ report }: { report: Report }) {
       <p className={styles.note}>
         {result
           ? 'The download contains plain JSON and the audit result. This check covers the report only.'
-          : 'The server receives this simulated journal through the selected step. It uses fresh keys to test post-quantum protection of the report. This check cannot prove settlement.'}
+          : simple
+            ? 'The server checks the simulated report for changes.'
+            : 'The server receives this simulated journal through the selected step. It uses fresh keys to test post-quantum protection of the report. This check cannot prove settlement.'}
       </p>
     </section>
   )
@@ -300,7 +309,7 @@ export default function Incident() {
         </summary>
         <pre>{JSON.stringify(event, null, 2)}</pre>
       </details>
-      <Audit report={report} key={scenario + '-' + step} />
+      <IncidentAudit report={report} key={scenario + '-' + step} />
     </div>
   )
 }

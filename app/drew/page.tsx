@@ -1,0 +1,93 @@
+import type { Metadata } from 'next'
+import { ArrowUpRight, ArrowDown } from 'lucide-react'
+import Brand from '../Brand'
+import Recovery from './Recovery'
+import Role from './Role'
+import styles from './case.module.css'
+
+export const metadata: Metadata = {
+  title: 'Drew Raines · 007X for API Products',
+  description:
+    'Follow one stalled transfer to its receipt in two clicks. See how I built the Rust engine, TypeScript SDK and recovery API.',
+  openGraph: { images: ['/retry.webp'] },
+}
+
+export default function Drew() {
+  return (
+    <main className={styles.page}>
+      <div className={styles.hero}>
+        <div className={styles.wrap}>
+          <div className={styles.bar}>
+            <a href="/" aria-label="007X simulator">
+              <Brand />
+            </a>
+            <a href="https://github.com/qubi-protocol/007x" target="_blank" rel="noreferrer">
+              Source code <ArrowUpRight size={16} />
+            </a>
+          </div>
+          <div className={styles.grid}>
+            <div className={styles.intro}>
+              <div className={styles.eyebrow}>
+                <i /> 0x · API Products case study
+              </div>
+              <h1>
+                Drew <em>Raines</em>
+              </h1>
+              <p>I built 007X to track a stalled transfer so the sender can avoid paying twice.</p>
+              <div className={styles.byline}>30+ years building software · Rust & TypeScript</div>
+              <a className={styles.jump} href="#role">
+                See how my work fits the role <ArrowDown size={16} />
+              </a>
+            </div>
+            <Recovery />
+          </div>
+        </div>
+      </div>
+      <div className={styles.wrap}>
+        <section id="role" className={styles.work} aria-labelledby="role-heading">
+          <div className={styles.about}>
+            <div className={styles.eyebrow}>
+              <i /> 0x · Senior Software Engineer, API Products
+            </div>
+            <h2 id="role-heading">How my work fits</h2>
+            <p>Choose a requirement to see the work behind it.</p>
+            <a href="/#tour">
+              Take the full tour <ArrowUpRight size={16} />
+            </a>
+          </div>
+          <Role />
+        </section>
+        <section className={styles.background} aria-label="Background and research">
+          <div>
+            <h2>From Solana to 0x</h2>
+            <p>
+              I met members of the 0x core team at NYC Blockchain Week in 2018. I later built Veyro’s SDK
+              and CLI on Solana for delegated spending and safe retries. I applied those lessons to
+              cross-chain transfers in 007X.
+            </p>
+            <a href="https://github.com/veyro-real">
+              Explore Veyro <ArrowUpRight size={16} />
+            </a>
+          </div>
+          <div>
+            <h2>Post-quantum checks with qubi</h2>
+            <p>
+              I integrated the qubi SDK to sign the list of files and protect the encryption key for each
+              report. The server checks the original and a changed copy. My separate zero-knowledge
+              research demo shows verification results for two archived proofs.
+            </p>
+            <div className={styles.links}>
+              <a href="/#incident">
+                Audit a report <ArrowUpRight size={16} />
+              </a>
+              <a href="/#proof">
+                Compare archived proofs <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        </section>
+        <div className={styles.end}>007X · Independent simulation · No real funds or wallet required</div>
+      </div>
+    </main>
+  )
+}

@@ -1283,3 +1283,27 @@ body:has(dialog[open]) {
     scroll-behavior: auto !important;
   }
 }
+.hero .makerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff0ee;
+  font-weight: 650;
+  font-size: 14px;
+  margin: 0 0 17px;
+  text-decoration: none;
+}
+.hero .makerLink span,
+.hero .makerLink svg {
+  color: #ff9bbd;
+}
+.hero .makerLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 680px) {
+  .hero .makerLink {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+}

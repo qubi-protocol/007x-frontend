@@ -17,6 +17,7 @@ import styles from './Verify.module.css'
 const api = (process.env.NEXT_PUBLIC_API_URL || 'https://007x-backend.vercel.app').replace(/\/+$/, '')
 type Check = 'inspect' | 'qubi'
 type Result = {
+  elapsedMs: number
   summary: string
   requestId: string
   digest: string
@@ -36,6 +37,7 @@ function matches(reported: unknown, expected: object | null) {
 }
 
 async function check(kind: Check, body: string, signal: AbortSignal): Promise<Result> {
+  const started = performance.now()
   if (!globalThis.crypto?.subtle) throw new CheckError('Open over HTTPS or localhost to compare digests.')
   const bytes = new TextEncoder().encode(body)
   if (bytes.length > 65_536) throw new CheckError('This journal exceeds the 64 KiB API limit.')
@@ -82,6 +84,7 @@ async function check(kind: Check, body: string, signal: AbortSignal): Promise<Re
     }
     return {
       ...result,
+      elapsedMs: Math.round(performance.now() - started),
       audit: {
         batchDigest: data.acceptedDigest,
         signature: data.algorithms.signature,
@@ -112,17 +115,18 @@ async function check(kind: Check, body: string, signal: AbortSignal): Promise<Re
   }
   return {
     ...result,
+    elapsedMs: Math.round(performance.now() - started),
     summary: `Replay and SHA-256 match · ${local.events.length} events · ${decision.state}`,
   }
 }
 
-function CheckRow({ kind, body }: { kind: Check; body: string }) {
-  const audit = kind === 'qubi'
+// A new component is mounted for each journal so a past check cannot follow a new step.
+export function useJournalCheck(kind: Check, body: string, autoStart = false) {
   const [attempt, setAttempt] = useState(0)
-  const [status, setStatus] = useState<Status>({ phase: audit ? 'idle' : 'pending' })
+  const [status, setStatus] = useState<Status>({ phase: autoStart ? 'pending' : 'idle' })
 
   useEffect(() => {
-    if (audit && attempt === 0) return
+    if (!autoStart && attempt === 0) return
     const controller = new AbortController()
     const timeout = window.setTimeout(() => {
       controller.abort()
@@ -149,23 +153,25 @@ function CheckRow({ kind, body }: { kind: Check; body: string }) {
       controller.abort()
       window.clearTimeout(timeout)
     }
-  }, [audit, attempt, body, kind])
+  }, [autoStart, attempt, body, kind])
 
+  function run() {
+    setStatus({ phase: 'pending' })
+    setAttempt((n) => n + 1)
+  }
+  return { status, run }
+}
+
+function CheckRow({ kind, body }: { kind: Check; body: string }) {
+  const audit = kind === 'qubi'
+  const { status, run } = useJournalCheck(kind, body, !audit)
   const busy = status.phase === 'pending'
   const failed = status.phase === 'error'
   const Icon = busy ? LoaderCircle : failed ? RefreshCw : audit ? LockKeyhole : Server
   const action = audit ? 'Run qubi audit' : 'Verify via API'
   return (
     <div className={styles.row}>
-      <button
-        className={styles.action}
-        type="button"
-        disabled={busy}
-        onClick={() => {
-          setStatus({ phase: 'pending' })
-          setAttempt((n) => n + 1)
-        }}
-      >
+      <button className={styles.action} type="button" disabled={busy} onClick={run}>
         <Icon size={16} aria-hidden="true" className={busy ? styles.spin : undefined} />
         {busy
           ? audit

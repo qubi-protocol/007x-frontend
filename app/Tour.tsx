@@ -113,7 +113,9 @@ function Engineering() {
 }
 
 export default function Tour({ finish }: { finish: () => void }) {
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() =>
+    typeof window !== 'undefined' && window.location.hash === '#approval' ? 1 : 0,
+  )
   const ref = useRef<HTMLDivElement>(null)
   function move(i: number) {
     if (i >= chapters.length) return finish()
@@ -150,7 +152,10 @@ export default function Tour({ finish }: { finish: () => void }) {
             An allowance limits how much an app can spend. Open the sample below and add one tiny unit.
             The decoded amount now exceeds the intended limit.
           </p>
-          <EvmEvidence scenario={scenarios.find((s) => s.id === 'retry')!} />
+          <EvmEvidence
+            expanded={typeof window !== 'undefined' && window.location.hash === '#approval'}
+            scenario={scenarios.find((s) => s.id === 'retry')!}
+          />
           <p>
             The sample also separates the cost of running code from the transfer amount. An approval alone
             can’t tell you whether anyone got paid.

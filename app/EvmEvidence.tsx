@@ -48,7 +48,13 @@ function decimal(value: bigint, digits: number) {
   return (value / scale).toLocaleString('en-US') + (fraction ? '.' + fraction : '')
 }
 
-export default function EvmEvidence({ scenario }: { scenario: Scenario }) {
+export default function EvmEvidence({
+  scenario,
+  expanded = false,
+}: {
+  scenario: Scenario
+  expanded?: boolean
+}) {
   const [over, setOver] = useState(false)
   const fixture = fixtures[scenario.id]
   const word = over ? (BigInt('0x' + fixture.amountWord) + 1n).toString(16) : fixture.amountWord
@@ -65,7 +71,7 @@ export default function EvmEvidence({ scenario }: { scenario: Scenario }) {
   const fee = gas * price
 
   return (
-    <details className={styles.panel}>
+    <details className={styles.panel} open={expanded || undefined}>
       <summary>
         <Binary size={20} aria-hidden="true" /> EVM evidence
         <span>Base · Simulation</span>
